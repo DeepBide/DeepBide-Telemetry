@@ -66,7 +66,7 @@ of those projects.
 The independent expanded reader derives from our original native contract, replay, stash and reference-key code. Its optional CET rotation cursor and tests adapt our own original, verified internal follower; only Python's standard library is used. No external cache, game asset, additional third-party dependency or external code is included.
 
 
-## World clock research references (development candidate)
+## World clock research references
 
 Thanks to the REDmodding/NativeDB documentation and modding communities.
 The following links informed API discovery only; the new reader and
@@ -87,3 +87,23 @@ physical qualification.
 
 The optional source timestamp uses the existing CET 1.38.1 sandbox `db`
 handle, as implemented in [LuaSandbox.cpp](https://github.com/maximegmd/CyberEngineTweaks/blob/v1.38.1/src/scripting/LuaSandbox.cpp), and the standard [LuaSQLite3 statement API](https://lua.sqlite.org/home/doc/tip/doc/lsqlite3.wiki). SQLite's [date/time functions](https://www.sqlite.org/lang_datefunc.html) document UTC `now` from the VFS clock and `%f` fractional seconds. No external code or new dependency is bundled; thanks to CET, SQLite and LuaSQLite3 contributors.
+
+The exact CET 1.38.1 source records SQLite as a separately resolved
+build dependency (no exact SQLite numeric version in its xmake recipe),
+and the vendored LuaSQLite3 binding at the CET v1.38.1 source tag
+([source and full original MIT notice](https://github.com/maximegmd/CyberEngineTweaks/blob/v1.38.1/src/lsqlite3/lsqlite3.cpp),
+Tiago Dionizio and Doug Currie). SQLite itself is public domain; see its
+[official copyright statement](https://www.sqlite.org/copyright.html).
+The binary SQLite subversion inside that upstream CET distribution was not
+independently established; do not invent a pin. The complete original CET
+transitive notice inventory is [ThirdParty_LICENSES at v1.38.1](https://github.com/maximegmd/CyberEngineTweaks/blob/v1.38.1/ThirdParty_LICENSES),
+and its [build recipe](https://github.com/maximegmd/CyberEngineTweaks/blob/v1.38.1/xmake.lua)
+records upstream inputs. These are externally installed, not redistributed
+here. Keep the notices in their official installations. Thanks also to
+Mike Pall and the Lua/LuaJIT community.
+
+The final repository preserves the owner-approved, version-independent
+branding images as repository-only material. They are intentionally not
+included in the canonical source/mod ZIP allowlists; MIT here covers
+original software and documentation, not unrelated third-party imagery
+or game assets. No extra rights in third-party content are asserted.

@@ -1,11 +1,12 @@
 # DeepBide-Telemetry changelog
 
-## v1.2.0 — 2026-11-28 (development candidate, not a release)
+## v1.2.0 — final candidate prepared 2026-11-28
 
 - Optional fractional UTC source timestamps for renewed BASE and WORLD_TIME;
   use CET's existing SQLite VFS clock before the native read, default off,
   conservative fallback to whole seconds. No cadence, TTL, budget or wire
-  shape change; no physical latency-reduction claim.
+  shape change. Actual fractional timestamps received in the final
+  attended trial; non-controlled latency comparison only.
 - Optional WORLD_TIME 0.1: fresh world-clock hour/minute, native day,
   absolute seconds when available, independent optional playthrough
   counter; explicit unavailability and signed time changes.
@@ -17,9 +18,12 @@
 - Extend reference receiver with bounded validation, sequence,
   arithmetic, menu/loading revocation and 2 s maximum clock TTL.
   Old receivers need explicit admission before the producer flag is
-  enabled. Offline tests only; no new ingame or performance claim.
+  enabled. Final attended trial: 1,478 accepted TCP observations,
+  163 WORLD_TIME (158 observed fractional, 5 unavailable), zero rejects,
+  232 native rows with no recorded loss, one normal connection close.
+  No independent H:M comparison or sleep/skip causality/FPS claim.
 
-## v1.1.0 — 2026-11-27
+### Additional changes since v1.0.0 (unpublished 1.1.0 development)
 
 - Add optional `context_renewal_0_1` for genuine current menu, combat, quest
   and objective readings at a nominal 0.5-second cadence in verified
@@ -39,9 +43,10 @@
   configuration/default-off and Journal interoperability checks, plus
   receiver/replay crosscheck, rotation-specific Windows filesystem tests
   and 449-row offline reproduction. Prior physical evidence is retained; no
-  new exact-build ingame/FPS claim. See README and PROTOCOL.
+  universal performance claim. All these changes are delivered in 1.2.0;
+  no separate 1.1.0 release was created. See README and PROTOCOL.
 
-## v1.0.0 — 2026-11-26 (stable)
+## v1.0.0 — 2026-11-26 (stable, historical)
 
 - Official baseline and expanded profiles, with optional Journal and live-target contracts.
 - Exact four Lua files and disabled template from v0.1.0-rc.1, no runtime changes.

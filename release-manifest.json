@@ -17,11 +17,13 @@
   "files": {
     ".gitattributes": "1f188a384f3a7d8e293f83c43a896957fff3e9ff9fc3f752e6d78825f92f65ec",
     ".gitignore": "3ecff643cc3a0fbb283b781db92fc85ad2c045a8f1857b519af80b23781cd594",
-    "CHANGELOG.md": "58fb09a0ba265db7d6d796e02e28eef6104d352209d7cc7d00ddc6278d4fae7c",
+    "CHANGELOG.md": "627c2fd7fd011b65c425b36b94d625d7fc628637c4b47dcb695cf95b82045be3",
+    "INSTALL.md": "bbecef1df730f8511ced98eab54ce4f5f8c2697cee4f1b44e15ff21841417a39",
     "LICENSE": "ff6ff85667b3e057a53c6ecc395e77be8df74dc61f1cb14400089afa7f68faa8",
-    "PROTOCOL.md": "8b7d79650e05952928e3248c939eb656fdef68ac29202df4576a605b83b93f0f",
-    "README.md": "22847736788ca58f25e0dba14d1ff6a6c36fe04bbd55aa96b4a77a384b24bc7c",
-    "THIRD_PARTY.md": "ecd399962f2712976acf032c17dd60b87a839a3f7f56988263cd1e8b2f54fd9e",
+    "PROTOCOL.md": "6b99f8244edff670bc11a2b1545e4fff898663d3fc9906b8e502e8c1a515c95b",
+    "README.md": "40239e1c142de4cfd99a61825b9505b0628dd742e316f348ad83a1ad5a45a170",
+    "RELEASE.md": "ed6641e5a11ee293ddcdd29b56a2c89c8acdd878914d10a91ae14ebfbad4cbaa",
+    "THIRD_PARTY.md": "2191708e3ac5ea7792947f77be4a6009f86d3a782b68a216438f883eefe168ed",
     "examples/cet_follow.py": "6efacfb4da896fa9635485c846098cf06dbfae1ab8a62a1d9fbd8803a2d72322",
     "examples/expanded_contract.py": "8b1e76368290180d565b15f7a6b4cc1d6e926bd9cbbb455e0241dddb8d91c9cb",
     "examples/expanded_reader.py": "a8ee7fb8a7583e98b8c38a3a6bd4f1ce265569c1130075c036193b863cee8f95",
@@ -36,13 +38,13 @@
     "mod/DeepBideTelemetry/native_equipment_25.lua": "7c2583fe9bfd6fa6de0b8acdf417ff1106e66eaf786d370f17bf1955b7f51784",
     "mod/DeepBideTelemetry/native_stash_25.lua": "c2fe16d07e1b5a95a52d60391c0ecf1b79cb740147ac224b8fb5fe96a5b46e0e",
     "mod/DeepBideTelemetry/world_time.lua": "b50d73a3bc1293ed98010dad65eb31c29e2b6e6cd6e1e7b30be79ddc28da3973",
-    "tools/pack.py": "246ba81a199ccf8dfa24da7bb759681c87bdc68eef9af0a8fb3d690bd77cc510"
+    "tools/pack.py": "3acb91fc594b9c2c4f7b834e56d65ca0cd9047a0898963d181c70cfcb078a7b7"
   },
   "fractional_source_utc": {
     "config_key": "source_utc_fractional_0_1",
     "default": false,
     "fallback": "WHOLE_SECONDS",
-    "physical_qualification": "NOT_VERIFIED",
+    "physical_qualification": "ATTEMPT13_RECEIVED_SCOPED",
     "source": "CET_SQLITE_VFS_UTC"
   },
   "frozen_lua": {
@@ -60,19 +62,23 @@
     "scope": "BASE_ONLY_POST_BUDGET_BARRIER",
     "version": "0.1"
   },
-  "physical_revision": "WORLD_TIME_PARENT_550D48C_PHYSICAL_SCOPED_FRESHNESS_DELTA_NOT_PHYSICALLY_VERIFIED",
+  "performance_qualification": "HISTORICAL_ONLY_NO_NEW_FPS_OR_SOAK",
+  "physical_producer_commit": "82a5ea5bb9fbb9995f1f8b0a1633e1d421c60b24",
+  "physical_revision": "ATTEMPT13_82A5EA5_EXACT_RUNTIME",
+  "physical_runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
   "product": "DeepBide-Telemetry",
   "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-  "qualification": "FRACTIONAL_UTC_OFFLINE_PASS_SCOPED_PARENT_EVIDENCE_RETAINED",
+  "qualification": "PHYSICAL_TRANSPORT_FRACTIONAL_UTC_PASS_SCOPED_OFFLINE_REGRESSION_PARENT_EVIDENCE_RETAINED",
+  "qualification_prepared_date": "2026-11-28",
   "runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
-  "scope": "PUBLIC_DEVELOPMENT_CANDIDATE",
+  "scope": "PUBLIC_RELEASE_DISTRIBUTION",
   "source_format": "UTF8_LF_CANONICAL_LUA",
   "version": "1.2.0",
   "world_time_contract": {
     "config_key": "world_time_0_1",
     "default": false,
     "nominal_sample_seconds": 1.0,
-    "physical_qualification": "NOT_VERIFIED",
+    "physical_qualification": "ATTEMPT13_RECEIVED_SCOPED",
     "version": "0.1"
   },
   "zip_creator_system": 3

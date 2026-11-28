@@ -1,6 +1,6 @@
 # DeepBide-Telemetry wire guide
 
-Version 1.2.0 development candidate for Cyberpunk 2077 2.5. The game producer
+Version 1.2.0 for Cyberpunk 2077 2.5. The game producer
 does not depend on a particular consumer, assistant, database or HUD. No game
 version, dependency binary or producer identity is authenticated by this
 protocol alone. The example is for a local developer, not an approved deployment.
@@ -119,7 +119,8 @@ engine or a complete product admission implementation.
 
 ### Opt-in current-context renewal 0.1
 
-Introduced in mod version 1.1.0; schema_version remains 0.03.
+Introduced in the unpublished 1.1.0 development branch and delivered
+in 1.2.0; schema_version remains 0.03.
 The new optional boolean config field `context_renewal_0_1` defaults to
 false (missing is also false). With native_candidate_25 enabled, true
 requires native_candidate_profile="expanded" and poll_interval_seconds=0.5
@@ -237,7 +238,7 @@ opt in deliberately and test it. The original source-only follower
 retains ordinary rotation and integrity limits. No capture or gameplay
 data is uploaded by these tools.
 
-## Optional world clock contract 0.1 (development candidate)
+## Optional world clock contract 0.1
 
 `world_time_0_1` defaults to false. It requires the enabled CP2.5
 producer, schema 0.03 and the existing nominal 0.5 s poll. It is independent
@@ -248,12 +249,14 @@ compatible reviewed consumer; the default preserves the prior producer
 behavior. The new reference receiver admits the optional type.
 
 The source reads one current `Game.GetTimeSystem():GetGameTime()` value.
-`GameTime.GetSeconds`, `Hours`, `Minutes` and `Days` are candidate native
+`GameTime.GetSeconds`, `Hours`, `Minutes` and `Days` are native
 APIs; checked components must agree with the scalar when both exist.
 If seconds are unavailable, a valid hour/minute pair is sufficient.
 The independent optional `EngineTime.ToFloat(Game.GetPlaythroughTime())`
-counter is retained separately. None of these API candidates has been
-physically verified on the exact CP2.5 build by this change.
+counter is retained separately. All these fields were received in the
+158 observed clock rows in the final exact-runtime trial. This establishes
+scoped availability/transport, not independent absolute clock accuracy,
+playthrough persistence or cause of a clock change.
 
 One genuine positive reading per nominal one second of existing poll
 time, first eligible reading immediately, no catch-up bursts. No clock
@@ -321,7 +324,7 @@ midnight), not a stale or different quest. Time within a documented
 window is not evidence that a door is actually open or a quest can
 currently advance.
 
-### Optional fractional source UTC (1.2.0 candidate)
+### Optional fractional source UTC (1.2.0)
 
 `source_utc_fractional_0_1` is false by default. When enabled, the
 producer uses the existing CET per-mod SQLite handle for the constant scalar
@@ -350,9 +353,9 @@ conservative pre-read source time, not a receiver-ingress or peer-identity
 receipt. Consumers must preserve it and continue enforcing source UTC,
 monotonic ingress, lifecycle and freshness independently. Do not retime
 old captures or treat fractional format as proof of clock precision or
-low latency. The new source path has Windows SQLite/LuaJIT offline fixture
-evidence; its actual CET binding, performance and cancellation reduction
-are not yet physically qualified.
+low latency. The source path has Windows SQLite/LuaJIT offline fixture evidence and
+scoped actual CET binding/transport evidence (README). No universal timing
+or FPS guarantee follows. Preserve all freshness gates.
 
 ## Expanded profile: supported local observation stream (not TCP)
 
@@ -379,7 +382,7 @@ A new opening can rearm diagnostics but cannot erase prior missing evidence.
 After rotation, do not certify bytes already present as a new live session.
 A registration marker is not process identity.
 
-### Optional external CET follower (1.1.0)
+### Optional external CET follower (1.2.0)
 
 The source-only Python example offers bounded, opt-in `--follow` and an
 importable `follow_cet` callback API. It begins at the witnessed EOF and
