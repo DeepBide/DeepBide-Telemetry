@@ -1,6 +1,6 @@
 # DeepBide-Telemetry wire guide
 
-Stable v1.0.0 for Cyberpunk 2077 2.5. The game producer
+Version 1.2.0 for Cyberpunk 2077 2.5. The game producer
 does not depend on a particular consumer, assistant, database or HUD. No game
 version, dependency binary or producer identity is authenticated by this
 protocol alone. The example is for a local developer, not an approved deployment.
@@ -23,7 +23,8 @@ Each observation has these fields:
   A message ID identifies the offered frame; session_id identifies a TCP epoch.
   User/run IDs are local correlation labels, not accounts or credentials.
 - source: "chumpilot.cet"; historical wire literal, not a dependency.
-- observation_type: one of the types below; timestamp: UTC YYYY-MM-DDTHH:MM:SSZ.
+- observation_type: one of the types below; timestamp: UTC YYYY-MM-DDTHH:MM:SSZ, or optional canonical
+  YYYY-MM-DDTHH:MM:SS.sssZ.
 - payload: a JSON object; provenance: object with sensor "cyberpunk_runtime",
   adapter "chumpilot_cet", method describing the native read. Optional
   journal_reference_contract or live_contract carry sample sequencing.
@@ -116,6 +117,246 @@ The example retains a loading boundary until an explicit nonloading menu
 witness and requires a menu witness before world data. It is not an advice
 engine or a complete product admission implementation.
 
+### Opt-in current-context renewal 0.1
+
+Introduced in the unpublished 1.1.0 development branch and delivered
+in 1.2.0; schema_version remains 0.03.
+The new optional boolean config field `context_renewal_0_1` defaults to
+false (missing is also false). With native_candidate_25 enabled, true
+requires native_candidate_profile="expanded" and poll_interval_seconds=0.5
+(the existing default if omitted). Non-boolean values or incompatible
+enabled configurations are refused before registration/socket creation.
+An omitted or false option keeps existing deduplication and the independent
+Journal/target contracts unchanged. It does not enable the producer itself.
+
+In a verified, connected gameplay poll (current UI says not in menu,
+attached player, not pregame, no unresolved loading state), the existing
+native reads for MENU_STATE, COMBAT_STATE, ACTIVE_QUEST and ACTIVE_OBJECTIVE
+may bypass same-value deduplication. Each emitted observation is a fresh
+successful read, with a new message ID and ordinary producer timestamp;
+by default timestamp resolution is unchanged and consecutive samples may have equal
+timestamp strings. No cached or failed read is relabeled. A successful
+explicit negative read is valid; unknown is not absence. Combat=true is a
+valid current reading. No other type, payload schema or provenance field
+is changed by this option. The Journal 0.2 sample_seq/generation/baseline
+and invalidation contract, if enabled separately, remains intact: its
+existing renewals and the new bypass do not emit duplicate observations
+for one read. Without Journal verification, failed Journal reads remain
+suppressed; the consumer must expire them. No synthetic invalidation or
+positive value is invented.
+
+The nominal interval is 0.5 s of update time while eligible; no guaranteed
+wall-clock, receive or delivery deadline. A delayed update does not emit
+catch-up samples, and the existing ACK window/refusal behavior remains.
+No new periodic renewal during ordinary menus/loading/unknown readiness,
+or when disconnected. Existing transitions and independently enabled
+Journal/target renewal continue as before. Fresh entry or new TCP epoch
+rearms the four-read renewal; loading revokes old world state and existing
+native generation/Journal lifecycle remains authoritative. Consumers must
+discard/expire on loss, session changes and generation boundaries, never
+treat heartbeat or same-value dedup silence as fresh evidence, and require
+the next eligible current observations after recovery. A nominal rate
+does not justify expanding any consumer freshness limit. No consumer
+should infer game semantics, a connected process identity, or advice
+eligibility from cadence alone.
+
+### Optional native budget recovery fence 0.1
+
+Set `native_budget_fence_0_1=true` only with `context_renewal_0_1=true`,
+`native_candidate_25=true`, expanded profile and 0.5-second polling.
+Missing/false preserves existing behavior; incompatible/invalid configs
+are refused before socket/observer registration. This is an optional
+producer-side provenance extension, not a new sensor, wire type or
+consumer policy. Schema remains 0.03; expanded row contract remains 0.3.
+
+The native budget remains 24 offered rows per elapsed-second bucket.
+After loss the producer suppresses further correlated state until an
+explicit `SOURCE_GAP` (`source=Producer.budget`,
+`reason=EVENTS_DROPPED`) is offered. The barrier is prioritized at
+replenishment; the existing bounded lifecycle close path reserves a
+close and reports pending loss. Counts are aggregate attempted emission/
+callback/scheduler loss indicators, not an exact census of distinct
+native actions or their kinds. A gap invalidates native correlations,
+including pending device/root/stash state; future snapshots cannot repair
+the historical loss. Budget loss is not a TCP epoch break by itself.
+
+The independent BASE poll uses current UI, attachment, lifecycle and
+Journal/combat reads, not the optional native replay or its dedup cache.
+For each genuinely renewed MENU_STATE, ACTIVE_OBJECTIVE, ACTIVE_QUEST
+and COMBAT_STATE, the optional provenance object may be offered:
+
+```json
+{"native_budget_fence":{"version":"0.1","generation":3,"barrier_sequence":166,"poll_sequence":42}}
+```
+
+Integers are positive and at most 2147483647. The envelope session_id
+identifies the TCP epoch and matches the expanded row producer_session.
+generation and barrier_sequence identify the exact successfully offered
+native budget gap in that epoch. poll_sequence is increasing per TCP
+epoch, never reused, and does not count missed polls or promise timing.
+The marker is read at each frame's offer boundary; absent before any
+barrier, while loss is pending, on inactive native generation, or on
+an unavailable marker. There is no tag on cached facts, heartbeat or
+other observation types. MENU_STATE is offered before the native tick:
+if a barrier occurs mid-poll, the four offers cannot all match its
+tuple. Wait for an actual later matching set, never assemble one from
+adjacent polls.
+
+For a consumer requiring a post-gap BASE-only recovery:
+
+1. Independently validate exact approved producer/configuration, game
+   process/TCP peer and connection, session/run scope, native sequence
+   and generation opening. Process native data through the existing
+   validator and retain each actual budget barrier; revoke prior context
+   and keep native-domain loss sticky. An unmatched marker is not a
+   barrier receipt. Reject native source discontinuity, malformed rows,
+   close, reconnect, ambiguous lifecycle and other unresolved SOURCE_GAPs.
+2. After the latest validated budget barrier, discard old cached BASE
+   data and fence receiver ingress by its actual monotonic arrival/frame
+   watermark. Require distinct accepted message IDs and exactly one of
+   each of the four genuine rows, in MENU_STATE, ACTIVE_OBJECTIVE,
+   ACTIVE_QUEST, COMBAT_STATE order, matching the same session, generation,
+   barrier_sequence and strictly new poll_sequence. Refuse duplicates,
+   missing/wrong marker, skipped/changed generation, older barrier,
+   mixed polls/peers, backlog, loading, menu, invalid Journal or transport
+   boundary. Require all four to be fresh under the consumer's existing
+   tighter age/receive-order/source-age gates; no TTL extension, no
+   treating second-resolution timestamps as causal order.
+3. Recheck current peer/lifecycle, latest observed barrier and freshness
+   before any use. A new gap/close, loss of identity, stale/partial set
+   or other invalidating boundary revokes the scope. Only BASE facts
+   in the fresh set are supported. This is not native READY, restoration
+   of lost events, proof of death/resurrection/mission completion or
+   entitlement to an advice/action. Leave native-dependent correlations,
+   learning and terminal inference UNKNOWN until their own evidence.
+   A consumer may choose to remain silent. No cross-stream authenticity
+   or lossless capture guarantee is claimed.
+
+The legacy reference receiver accepts the additional provenance object
+but does not implement this stronger recovery policy. Consumers must
+opt in deliberately and test it. The original source-only follower
+retains ordinary rotation and integrity limits. No capture or gameplay
+data is uploaded by these tools.
+
+## Optional world clock contract 0.1
+
+`world_time_0_1` defaults to false. It requires the enabled CP2.5
+producer, schema 0.03 and the existing nominal 0.5 s poll. It is independent
+of the expanded native budget, works in both baseline and expanded
+profiles, and does not change the four-signal BASE recovery fence.
+**Old TCP consumers do not admit WORLD_TIME.** Enable only with a
+compatible reviewed consumer; the default preserves the prior producer
+behavior. The new reference receiver admits the optional type.
+
+The source reads one current `Game.GetTimeSystem():GetGameTime()` value.
+`GameTime.GetSeconds`, `Hours`, `Minutes` and `Days` are native
+APIs; checked components must agree with the scalar when both exist.
+If seconds are unavailable, a valid hour/minute pair is sufficient.
+The independent optional `EngineTime.ToFloat(Game.GetPlaythroughTime())`
+counter is retained separately. All these fields were received in the
+158 observed clock rows in the final exact-runtime trial. This establishes
+scoped availability/transport, not independent absolute clock accuracy,
+playthrough persistence or cause of a clock change.
+
+One genuine positive reading per nominal one second of existing poll
+time, first eligible reading immediately, no catch-up bursts. No clock
+reads in menu, load, detached/unverified world or disconnected producer.
+Unavailability emits a bounded negative row on reason changes and
+revokes the current clock. It never modifies a game clock or save.
+
+Example payload (synthetic, not a captured player record):
+
+```json
+{"contract_version":"0.1","sample_seq":1,"availability":"OBSERVED","day":42,"hour":17,"minute":35,"minute_of_day":1055,"second":0,"world_seconds":3692100,"precision":"SECOND","playthrough_seconds":7200,"continuity":"INITIAL","clock_change":"NO_COMPARISON","skip_finish_callback_seen":false}
+```
+
+- `hour` 0..23, `minute` 0..59, `minute_of_day=hour*60+minute`.
+- Optional `day` is the native day index, not a real date or days played
+  since the start of the human's campaign. Zero is valid. When the
+  native total is available, `world_seconds=day*86400+minute_of_day*60+second`
+  (second 0..59), precision SECOND. Otherwise precision MINUTE;
+  `second` and `world_seconds` are absent, day may also be absent.
+  The total is the absolute world/story clock, including any initial
+  offset and jumps. It is NOT elapsed real playtime.
+- Optional `playthrough_seconds` is the distinct engine playthrough
+  counter, represented to millisecond resolution; its persistence and
+  pause/load/sleep semantics require physical qualification. Omission
+  is unavailability, not zero. The numeric range of counters in this
+  contract is 0..2147483647.
+- `sample_seq` increases for every WORLD_TIME offer in the existing
+  TCP session, with no wrap/reuse. It resets only for a new TCP epoch.
+  Current positives require an independently verified world/UI state.
+- `continuity`: INITIAL, ADJACENT, AFTER_MENU, AFTER_WORLD_BOUNDARY,
+  AFTER_READ_GAP, AFTER_POLL_GAP. ADJACENT means adjacent sampled
+  readings, not proof of uninterrupted natural time. A poll interval
+  over 2.5 s is marked AFTER_POLL_GAP; menu resumes are explicitly
+  noncontinuous. Loading/tracker detach/read failure discard the old
+  comparison; never accumulate through another loaded world or epoch.
+- `delta_world_seconds` is an optional signed difference of consecutive
+  observed absolute clocks in the same eligible comparison scope.
+  Midnight with a valid day transition is ordinary forward motion.
+  `clock_change`: NO_COMPARISON, UNCHANGED, FORWARD, BACKWARD,
+  LARGE_FORWARD (delta >= 300 seconds). This is a size threshold,
+  not proof of normal progression, sleep, time dilation, scripted
+  waiting or reload. A backward jump alone is not a reload witness.
+- `skip_finish_callback_seen` records receipt of the optional
+  `gameuiInGameMenuGameController.OnTimeSkipFinishEvent` observer
+  between readings, with a bounded ten-second update-time witness
+  lifetime. It does not establish exclusive causation, duration or
+  completeness. False does not prove no skip occurred. The observer
+  is independently fallible; it has no control side effects. No
+  universal sleep-completion witness has been qualified, and no
+  sleep attribution is invented. Loading and tracker detach are
+  observed lifecycle boundaries, not a unique save-reload identity.
+- A negative row is exactly contract_version, sample_seq,
+  availability=UNAVAILABLE and reason=menu/loading/session_boundary/
+  read_error. It is not a positive fact. No old world clock survives it.
+
+The reference receiver validates structure, ranges, arithmetic,
+session/sequence and raw delta consistency, revokes WORLD_TIME on menu,
+loading, explicit unavailability or close, and expires clock facts
+after at most two seconds of receipt time. Heartbeat never refreshes a
+clock. A production consumer additionally needs exact producer/config
+admission, peer identity, receiver order, source freshness, current
+lifecycle and backlog checks; no inference from UTC or wall-clock
+conversion. Match the active objective's time window (including
+midnight), not a stale or different quest. Time within a documented
+window is not evidence that a door is actually open or a quest can
+currently advance.
+
+### Optional fractional source UTC (1.2.0)
+
+`source_utc_fractional_0_1` is false by default. When enabled, the
+producer uses the existing CET per-mod SQLite handle for the constant scalar
+query `SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')`. SQLite obtains UTC
+from its VFS clock. No table data is read, written, attached or exported.
+No new dependency, database creation by this mod, native module or network
+call is needed. A fresh prepared statement is finalized on every query.
+The three fractional digits represent the source clock's reported value,
+not guaranteed millisecond accuracy.
+
+For MENU_STATE, the Journal pair, COMBAT_STATE and observed WORLD_TIME,
+take UTC before the actual native read. Never derive it from world time,
+elapsed updates, CPU time, receiver arrival or cached samples. The source
+validates the result's canonical shape and the surrounding whole-second
+UTC readings. A genuine second rollover is allowed. On missing/failed
+provider, inconsistent clock or statement failure, log a single sanitized
+notice and use original whole-second UTC for the remainder of that mod
+load. Other types, heartbeat and negative WORLD_TIME retain prior behavior.
+No new cadence, burst, ACK/native budget or TTL change. WORLD_TIME stays
+nominal 1 s and renewed BASE nominal 0.5 s.
+
+The existing timestamp field accepts YYYY-MM-DDTHH:MM:SSZ and, with this
+option, YYYY-MM-DDTHH:MM:SS.sssZ. Old consumers with a fixed-width parser
+must review compatibility before opt-in. The fractional value is a
+conservative pre-read source time, not a receiver-ingress or peer-identity
+receipt. Consumers must preserve it and continue enforcing source UTC,
+monotonic ingress, lifecycle and freshness independently. Do not retime
+old captures or treat fractional format as proof of clock precision or
+low latency. The source path has Windows SQLite/LuaJIT offline fixture evidence and
+scoped actual CET binding/transport evidence (README). No universal timing
+or FPS guarantee follows. Preserve all freshness gates.
+
 ## Expanded profile: supported local observation stream (not TCP)
 
 Both profiles were physically tested on the documented runtime pairing. Expanded is opt-in; see README for scope, evidence and configuration.
@@ -140,6 +381,51 @@ stash snapshots and source discontinuity prevent completeness claims.
 A new opening can rearm diagnostics but cannot erase prior missing evidence.
 After rotation, do not certify bytes already present as a new live session.
 A registration marker is not process identity.
+
+### Optional external CET follower (1.2.0)
+
+The source-only Python example offers bounded, opt-in `--follow` and an
+importable `follow_cet` callback API. It begins at the witnessed EOF and
+requires a future valid SESSION opening. A pre-opening file replacement
+rebases at EOF and requires a future registration/opening. Native rows
+are validated through the existing expanded contract and replay; no new
+wire type, sensor, runtime writer or transport is introduced.
+
+A normal post-opening rotation can bridge only the immediate `scripting.1.log`
+with the same old file identity, full consumed-prefix SHA-256 and matching
+tail, stable retained file boundary and complete archived lines. The unread
+archive suffix is validated before accepting the successor. Its first native
+row must continue the current generation's exact next sequence, or start
+an admissible new generation after the prior explicit close. Missing,
+ambiguous or overwritten archives, incomplete cross-file rows, skipped
+rotations and invalid successor order fail closed. No automatic replay of
+historical files, hidden resynchronization, or merging of unverified bytes.
+
+Receipt fields:
+
+- `source_continuity`: `APPEND_SCOPE`, `ROTATION_VERIFIED_SCOPE`,
+  `LOST_AFTER_OPEN`, `UNVERIFIED_BEFORE_OPEN` or `WAITING_FOR_FRESH_OPEN`.
+- `source_rotations_observed` counts detected changes; `source_rotations_verified`
+  counts only boundaries with a validated successor native row.
+- `source_rotation_recovered_rows` counts validated rows recovered from
+  archived tails; `source_continuity_error` reports a bounded reason or null.
+- `current_producer_attested` is always false. `capture_integrity` describes
+  the observed scope, not complete field semantics. `CLOSED_NO_RECORDED_LOSS`
+  does not erase UNKNOWN/UNAVAILABLE or interrupted stash snapshots.
+
+The follower caps each raw source file at 64 MiB, newly scanned bytes at
+128 MiB, lines at 65536 bytes and accepted rows at 200000; the native row
+byte/shape budgets still apply. It reads the log only; there are no writes,
+network calls or external services. Default duration 900 seconds, explicit
+1..3600 seconds or supervised until-stop with the same caps; poll 0.05..2
+seconds (default 0.5). A missing current file after opening is allowed a
+bounded retry (max of 1 second or three polls), then stops incomplete.
+A stop with a pending boundary or partial line is incomplete. The consumer
+must revoke context on invalidation or continuity loss and enforce its own
+process identity, freshness and lifecycle gates. The cursor is designed
+for ordinary CET rotation, not authentication against malicious log edits.
+The summary covers only observed input up to stop, not an exhaustive EOF
+attestation or empirical FPS claim.
 
 Families and kind names (read the accompanying modules for
 the exact data fields and native source names):

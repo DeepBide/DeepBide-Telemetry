@@ -1,10 +1,12 @@
 {
+  "context_renewal_0_1": false,
   "game_id": "cyberpunk-2077",
   "game_version": "2.5",
   "heartbeat_interval_seconds": 2.0,
   "host": "127.0.0.1",
   "inventory_delta_poll_seconds": 2.0,
   "journal_verification_0_1": false,
+  "native_budget_fence_0_1": false,
   "native_candidate_25": false,
   "native_candidate_profile": "baseline",
   "poll_interval_seconds": 0.5,
@@ -14,5 +16,7 @@
   "schema_version": "0.03",
   "target_live_contract_0_1": false,
   "target_renewal_seconds": null,
-  "user_id": "replace-with-a-persistent-local-uuid"
+  "user_id": "replace-with-a-persistent-local-uuid",
+  "source_utc_fractional_0_1": false,
+  "world_time_0_1": false
 }

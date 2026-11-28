@@ -1,6 +1,52 @@
 # DeepBide-Telemetry changelog
 
-## v1.0.0 — 2026-11-26 (stable)
+## v1.2.0 — final candidate prepared 2026-11-28
+
+- Optional fractional UTC source timestamps for renewed BASE and WORLD_TIME;
+  use CET's existing SQLite VFS clock before the native read, default off,
+  conservative fallback to whole seconds. No cadence, TTL, budget or wire
+  shape change. Actual fractional timestamps received in the final
+  attended trial; non-controlled latency comparison only.
+- Optional WORLD_TIME 0.1: fresh world-clock hour/minute, native day,
+  absolute seconds when available, independent optional playthrough
+  counter; explicit unavailability and signed time changes.
+- Bounded nominal one-second polling; reuse existing UI/game/transport
+  readiness and reset boundaries. No setters or save access.
+- Optional UI time-skip finish callback witness, no claimed sleep
+  causality or unique save-reload identity. Existing 1.1.0 candidate
+  and its runtime qualification evidence remain unchanged.
+- Extend reference receiver with bounded validation, sequence,
+  arithmetic, menu/loading revocation and 2 s maximum clock TTL.
+  Old receivers need explicit admission before the producer flag is
+  enabled. Final attended trial: 1,478 accepted TCP observations,
+  163 WORLD_TIME (158 observed fractional, 5 unavailable), zero rejects,
+  232 native rows with no recorded loss, one normal connection close.
+  No independent H:M comparison or sleep/skip causality/FPS claim.
+
+### Additional changes since v1.0.0 (unpublished 1.1.0 development)
+
+- Add optional `context_renewal_0_1` for genuine current menu, combat, quest
+  and objective readings at a nominal 0.5-second cadence in verified
+  expanded-profile gameplay. Default false; schema 0.03 and other behavior
+  unchanged with the option off.
+- Preserve native equipment/stash modules, base TCP receiver and RedSocket
+  0.5.2 dependency byte-for-byte; no new network destination or data family.
+- Optional native budget fence 0.1 on genuine four-signal renewal; matching
+  generation/barrier/poll provenance, no budget increase, no native loss
+  erasure. Default false; existing wire and expanded row schemas retained.
+- Add an optional standalone expanded CET log follower (`--follow`,
+  `follow_cet`) with witnessed archive/sequence continuity, explicit
+  loss reporting, bounded reads and no network or log writes. Existing
+  offline capture API remains supported. Source archive only; no extra
+  runtime file or Python installation needed for players.
+- Focused offline delta validation: retained renewal tests, explicit
+  configuration/default-off and Journal interoperability checks, plus
+  receiver/replay crosscheck, rotation-specific Windows filesystem tests
+  and 449-row offline reproduction. Prior physical evidence is retained; no
+  universal performance claim. All these changes are delivered in 1.2.0;
+  no separate 1.1.0 release was created. See README and PROTOCOL.
+
+## v1.0.0 — 2026-11-26 (stable, historical)
 
 - Official baseline and expanded profiles, with optional Journal and live-target contracts.
 - Exact four Lua files and disabled template from v0.1.0-rc.1, no runtime changes.

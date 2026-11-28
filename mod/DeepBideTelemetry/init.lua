@@ -43,6 +43,14 @@ local loadingRecoveryTracker = false
 local loadingRecoverySamples = 0
 local loadingProgressUnknown = false
 local nativeCandidate25 = nil
+local worldClock = nil
+local fractionalUtcFailed = false
+-- Opt-in renewal of four genuine current reads; never refresh cached facts.
+local candidateBaseRenewDue = false
+local candidateBaseWasGameplay = false
+local candidateBaseElapsed = 0.0
+local candidateBasePollSequence = 0
+local candidateBaseTypes = {MENU_STATE=true, COMBAT_STATE=true, ACTIVE_QUEST=true, ACTIVE_OBJECTIVE=true}
 local journalElapsed = 0.0
 local journalSeq = { ACTIVE_OBJECTIVE = 0, ACTIVE_QUEST = 0 }
 local journalBaseline = { ACTIVE_OBJECTIVE = true, ACTIVE_QUEST = true }
@@ -138,11 +146,40 @@ local function loadConfig()
         error("invalid seconds config field: " .. key)
       end
     end
-    for _, key in ipairs({"journal_verification_0_1", "target_live_contract_0_1"}) do
+    for _, key in ipairs({"journal_verification_0_1", "target_live_contract_0_1", "context_renewal_0_1"}) do
       if decoded[key] ~= nil and type(decoded[key]) ~= "boolean" then
         error("invalid boolean config field: " .. key)
       end
     end
+  end
+  if decoded.native_candidate_25 == true and decoded.context_renewal_0_1 == true then
+    if decoded.native_candidate_profile ~= "expanded" or (decoded.poll_interval_seconds or 0.5) ~= 0.5 then
+      error("context renewal requires expanded profile and 0.5 second poll interval")
+    end
+  end
+  -- Optional producer-side causal fence. Old configs/wire consumers retain
+  -- their existing behavior. Never enable it with a nonrenewing producer.
+  if decoded.native_budget_fence_0_1 ~= nil and type(decoded.native_budget_fence_0_1) ~= "boolean" then
+    error("invalid boolean config field: native_budget_fence_0_1")
+  end
+  if decoded.native_budget_fence_0_1 == true and (decoded.native_candidate_25 ~= true
+      or decoded.context_renewal_0_1 ~= true or decoded.native_candidate_profile ~= "expanded"
+      or (decoded.poll_interval_seconds or 0.5) ~= 0.5) then
+    error("native budget fence requires expanded current-context renewal")
+  end
+  if decoded.source_utc_fractional_0_1 ~= nil and type(decoded.source_utc_fractional_0_1) ~= "boolean" then
+    error("invalid boolean config field: source_utc_fractional_0_1")
+  end
+  if decoded.source_utc_fractional_0_1 == true and (decoded.native_candidate_25 ~= true
+      or decoded.schema_version ~= "0.03") then
+    error("fractional source UTC requires CP2.5 producer/schema 0.03")
+  end
+  if decoded.world_time_0_1 ~= nil and type(decoded.world_time_0_1) ~= "boolean" then
+    error("invalid boolean config field: world_time_0_1")
+  end
+  if decoded.world_time_0_1 == true and (decoded.native_candidate_25 ~= true
+      or decoded.schema_version ~= "0.03" or (decoded.poll_interval_seconds or 0.5) ~= 0.5) then
+    error("world time requires CP2.5 producer and 0.5 second polling")
   end
   if decoded.journal_verification_0_1 == true and decoded.schema_version ~= "0.03" then
     error("journal verification requires schema 0.03")
@@ -175,6 +212,41 @@ end
 
 local function timestampUtc()
   return os.date("!%Y-%m-%dT%H:%M:%SZ")
+end
+
+-- CET 1.38.1 supplies a per-mod SQLite handle. A fixed scalar expression
+-- reads SQLite VFS UTC, not a stored table or the accelerated game clock.
+-- No file open, write, extension, attachment or external library.
+-- Finalize even on failure, no retries after failure during this mod load.
+local function sourceTimestampUtc()
+  local before = timestampUtc()
+  if config == nil or config.source_utc_fractional_0_1 ~= true or fractionalUtcFailed then
+    return before
+  end
+  local stmt
+  local ok, value = pcall(function()
+    if db == nil then return nil end
+    stmt = db:prepare("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')")
+    if stmt == nil or stmt:step() ~= 100 then return nil end -- SQLITE_ROW
+    local stamp = stmt:get_value(0)
+    if stmt:step() ~= 101 then return nil end -- SQLITE_DONE
+    return stamp
+  end)
+  local finalized, status = true, 0
+  if stmt ~= nil then
+    finalized, status = pcall(function() return stmt:finalize() end)
+  end
+  local after = timestampUtc()
+  if ok and finalized and status == 0 and type(value) == "string"
+      and #value == 24 and value:match("^%d%d%d%d%-%d%d%-%d%dT%d%d:%d%d:%d%d%.%d%d%dZ$")
+      and after >= before then
+    local sec = value:sub(1,19) .. "Z"
+    -- Permit a real second rollover, not a different clock or cached stamp.
+    if sec == before or sec == after then return value end
+  end
+  fractionalUtcFailed = true
+  reportOnce("source-utc-fallback", "fractional UTC unavailable; using whole-second source UTC")
+  return before
 end
 
 local function stableJson(value)
@@ -251,7 +323,8 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     return false
   end
   local shouldDeduplicate = deduplicate ~= false
-  if shouldDeduplicate and lastValues[observationType] == comparisonKey then
+  local renewCandidateBase = candidateBaseRenewDue and candidateBaseTypes[observationType] == true
+  if shouldDeduplicate and lastValues[observationType] == comparisonKey and not renewCandidateBase then
     return true
   end
 
@@ -281,6 +354,20 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     },
     confidence = 1.0
   }
+  -- Stamp only the actual fresh BASE read, at its offer boundary. MENU_STATE
+  -- precedes the native tick; a barrier emitted inside the poll therefore
+  -- cannot retroactively mark MENU_STATE. Consumers must match all four
+  -- rows' generation, barrier and poll, not combine adjacent polls.
+  if renewCandidateBase and config.native_budget_fence_0_1 == true and nativeCandidate25
+      and candidateBasePollSequence > 0 and candidateBasePollSequence <= 2147483647 then
+    local gen, barrier = nativeCandidate25:budget_fence()
+    if gen and barrier then
+      envelope.provenance.native_budget_fence = {
+        version = "0.1", generation = gen, barrier_sequence = barrier,
+        poll_sequence = candidateBasePollSequence
+      }
+    end
+  end
   local liveTarget = observationType == "TARGETED_ENTITY" and config.target_live_contract_0_1 == true
   local liveJournal = config.journal_verification_0_1 == true and journalSeq[observationType] ~= nil
   if liveJournal then
@@ -349,11 +436,16 @@ end
 local function beginProducerSession()
   -- Producer sessions track TCP connections; game loads use journalGeneration.
   -- No consecutive readiness sample may straddle a TCP epoch.
+  candidateBaseRenewDue = false
+  candidateBaseWasGameplay = false
+  candidateBaseElapsed = 0.0
+  candidateBasePollSequence = 0
   loadingRecoverySamples = 0
   inventoryCompletePublished = false
   worldContextOffered = false
   clearPendingAcks()
   sessionId = newUuid()
+  if worldClock then worldClock:reset() end
   journalBaseline = { ACTIVE_OBJECTIVE = true, ACTIVE_QUEST = true }
   journalElapsed = JOURNAL_RENEW_SECONDS
   targetBaselinePending = true
@@ -365,6 +457,8 @@ end
 -- ambiguous and the current wire cannot express it, retire the TCP epoch.
 -- Consumers must revoke/expire facts on these boundaries, not infer absence.
 local function revokeWorldContext(reason, terminal, transportBoundary)
+  if worldClock and connected then worldClock:invalidate(reason == "loading" and "loading"
+    or reason == "session_boundary" and "session_boundary" or "read_error") end
   if not worldContextOffered then return end
   worldContextOffered = false
   for kind in pairs(lastValues) do
@@ -526,6 +620,7 @@ local function registerMenuObservers()
       targetRenewElapsed = 0.0
     end
     if enteringLoading then
+      if worldClock and connected then worldClock:invalidate("loading") end
       journalLoadingRecoveryAllowed = false
       suspendNativeCandidate25("LOADING")
     end
@@ -590,6 +685,7 @@ local function registerInventoryLifecycleObservers()
       invalidateJournal("session_boundary", true)
     end
     gameSessionReady = false
+    if worldClock and connected then worldClock:invalidate("session_boundary") end
     loadingRecoveryTracker = false
     loadingRecoverySamples = 0
     lastValues["MENU_STATE"] = nil
@@ -674,7 +770,7 @@ local function reconcileLoading(isMenu, worldReady)
   log("loading latch recovered from fresh gameplay lifecycle and native reads")
 end
 
-local function observeMenuState(isMenu, worldReady)
+local function observeMenuState(isMenu, worldReady, observedAt)
   -- The wire cannot encode an unknown non-menu/non-loading state. Silence
   -- (and native generation revocation) is safer than claiming gameplay.
   if isMenu == nil or loadingProgressUnknown or (not menuContext.is_loading and
@@ -698,7 +794,7 @@ local function observeMenuState(isMenu, worldReady)
       raw_menu_item = menuContext.raw_menu_item,
       normalized_category = normalizeMenuCategory(isMenu)
     },
-    "UI_System.IsInMenu;MenuScenario.OnLeaveScenario;MenuScenario_HubMenu.OnSelectMenuItem;LoadingScreenProgressBarController.SetProgress;QuestTrackerGameController.OnInitialize;player.IsAttached;inkMenuScenario.IsPreGame"
+    "UI_System.IsInMenu;MenuScenario.OnLeaveScenario;MenuScenario_HubMenu.OnSelectMenuItem;LoadingScreenProgressBarController.SetProgress;QuestTrackerGameController.OnInitialize;player.IsAttached;inkMenuScenario.IsPreGame", nil, nil, observedAt
   )
 end
 
@@ -1136,6 +1232,7 @@ local function observeInventoryDelta(player)
 end
 
 local function observeCombat(player)
+  local observedAt = config.source_utc_fractional_0_1 == true and sourceTimestampUtc() or nil
   local ok, inCombat = pcall(function()
     return player:IsInCombat()
   end)
@@ -1143,7 +1240,7 @@ local function observeCombat(player)
     reportOnce("combat", "COMBAT_STATE API unavailable: " .. tostring(inCombat))
     return
   end
-  sendObservation("COMBAT_STATE", { in_combat = inCombat }, "PlayerPuppet:IsInCombat")
+  sendObservation("COMBAT_STATE", { in_combat = inCombat }, "PlayerPuppet:IsInCombat", nil, nil, observedAt)
 end
 
 local function observeLife(player)
@@ -1268,7 +1365,7 @@ local function observeJournal(player, worldReady)
     end
     if journalLifecycleState ~= "VERIFYING" and journalLifecycleState ~= "READY" then return end
   end
-  local observedAt = timestampUtc()
+  local observedAt = sourceTimestampUtc()
   local ok, manager, objective, quest = pcall(function()
     local journal = Game.GetJournalManager()
     local tracked = journal:GetTrackedEntry()
@@ -1679,24 +1776,51 @@ local function observeTargetedEntity(player)
 end
 
 local function pollTelemetry(candidateDelta)
+  local menuObservedAt = config.source_utc_fractional_0_1 == true and sourceTimestampUtc() or nil
   local playerOk, player = pcall(function() return Game.GetPlayer() end)
   local isMenu = readMenuState()
   local worldReady = playerOk and readAttachedWorld(player)
   reconcileLoading(isMenu, worldReady)
   local worldVerified = gameSessionReady and worldReady and isMenu ~= nil
     and not menuContext.is_loading and not loadingProgressUnknown
+  candidateBaseRenewDue = false
   if not worldVerified then
+    candidateBaseWasGameplay = false
+    candidateBaseElapsed = 0.0
     local knownLoading = menuContext.is_loading and not loadingProgressUnknown and isMenu ~= nil
-    local loadingOffered = knownLoading and observeMenuState(isMenu, worldReady) == true
+    local loadingOffered = knownLoading and observeMenuState(isMenu, worldReady, menuObservedAt) == true
     suspendNativeCandidate25((not playerOk or player == nil) and "PLAYER_UNAVAILABLE" or "NOT_READY")
     revokeWorldContext(knownLoading and "loading" or "read_error", knownLoading, not loadingOffered)
     -- Menus independently observed and transport heartbeats remain useful.
-    if not knownLoading then observeMenuState(isMenu, worldReady) end
+    if not knownLoading then observeMenuState(isMenu, worldReady, menuObservedAt) end
     if not playerOk then reportOnce("player", "Game.GetPlayer unavailable") end
     return
   end
-  observeMenuState(isMenu, worldReady)
-  if not connected then return end
+  -- Renew at the existing nominal 0.5 s poll. No catch-up burst after a stall.
+  local candidateGameplay = config.context_renewal_0_1 == true
+      and config.native_candidate_25 == true
+      and config.native_candidate_profile == "expanded" and nativeCandidate25 ~= nil
+      and connected and isMenu == false
+  if candidateGameplay then
+    candidateBaseElapsed = candidateBaseElapsed + candidateDelta
+    candidateBaseRenewDue = not candidateBaseWasGameplay or candidateBaseElapsed >= 0.5
+    if candidateBaseRenewDue then
+      candidateBaseElapsed = 0.0
+      -- Saturate at an invalid sentinel rather than ever reusing a poll ID.
+      if config.native_budget_fence_0_1 == true and candidateBasePollSequence <= 2147483647 then
+        candidateBasePollSequence = candidateBasePollSequence + 1
+      end
+    end
+  else
+    candidateBaseElapsed = 0.0
+  end
+  candidateBaseWasGameplay = candidateGameplay
+  observeMenuState(isMenu, worldReady, menuObservedAt)
+  if not connected then
+    candidateBaseRenewDue = false
+    candidateBaseWasGameplay = false
+    return
+  end
   worldContextOffered = true
   if nativeCandidate25 then
     if isMenu == false or nativeCandidate25.active then
@@ -1715,6 +1839,8 @@ local function pollTelemetry(candidateDelta)
   observePosition(player)
   observeJournal(player, worldReady)
   observeCombat(player)
+  candidateBaseRenewDue = false
+  if worldClock and connected then worldClock:tick(candidateDelta, isMenu == false) end
   observeWeapon(player)
   observeLife(player)
   observeVehicle(player)
@@ -1781,6 +1907,7 @@ local function disconnectOwnedSocket()
   releaseOwnedSocket()
   if nativeCandidate25 then pcall(function() nativeCandidate25:shutdown() end) end
   nativeCandidate25 = nil
+  worldClock = nil
   redSocketApi = nil
 end
 
@@ -1913,6 +2040,25 @@ registerForEvent("onInit", function()
       error("DeepBide-RedSocket 0.5.2-rc.3 CET API required")
     end
 
+    if config.world_time_0_1 == true then
+      local clockOK, clockModule = pcall(require, "world_time")
+      if not clockOK or type(clockModule) ~= "table" or type(clockModule.new) ~= "function" then
+        error("world clock module unavailable")
+      end
+      worldClock = clockModule.new(function(payload, observedAt)
+        return sendObservation("WORLD_TIME", payload,
+          "Game.GetTimeSystem:GetGameTime;GameTime.GetSeconds/Hours/Minutes/Days;optional Game.GetPlaythroughTime/EngineTime.ToFloat", false, nil, observedAt)
+      end, nil, config.source_utc_fractional_0_1 == true and sourceTimestampUtc or nil)
+      -- Optional candidate witness: only a received callback is evidence.
+      -- A missing/changed method cannot prevent the ordinary clock reader.
+      local hookOK = pcall(function()
+        ObserveAfter("gameuiInGameMenuGameController", "OnTimeSkipFinishEvent", function()
+          if connected and gameSessionReady and worldClock and not menuContext.is_loading
+              and not loadingProgressUnknown then worldClock:note_skip_finish() end
+        end)
+      end)
+      if not hookOK then reportOnce("world-time-skip-hook", "optional time skip witness unavailable") end
+    end
     registerMenuObservers()
     registerInventoryLifecycleObservers()
     initializeNativeCandidate25()
