@@ -4,6 +4,7 @@
   "game_version": "2.5",
   "heartbeat_interval_seconds": 2.0,
   "host": "127.0.0.1",
+  "inventory_current_0_1": false,
   "inventory_delta_poll_seconds": 2.0,
   "journal_verification_0_1": false,
   "native_budget_fence_0_1": false,

@@ -21,8 +21,13 @@ KINDS = frozenset({
     "MENU_STATE", "PLAYER_POSITION", "COMBAT_STATE", "PLAYER_LIFE_STATE",
     "ACTIVE_QUEST", "ACTIVE_OBJECTIVE", "JOURNAL_UNAVAILABLE",
     "CURRENT_WEAPON", "VEHICLE_STATE", "CURRENT_DISTRICT", "TARGETED_ENTITY",
-    "INVENTORY_SNAPSHOT", "INVENTORY_DELTA", "WORLD_TIME",
+    "INVENTORY_SNAPSHOT", "INVENTORY_DELTA", "INVENTORY_UNCHANGED", "INVENTORY_UNAVAILABLE", "WORLD_TIME",
 })
+
+
+INVENTORY_KINDS = frozenset({"INVENTORY_SNAPSHOT", "INVENTORY_DELTA", "INVENTORY_UNCHANGED", "INVENTORY_UNAVAILABLE"})
+INVENTORY_TTL = 30.0
+CHAIN_CAP = 2147483647
 
 
 class ProtocolError(ValueError):
@@ -191,7 +196,7 @@ def world_time(p, previous_seq):
 class Window:
     """One transport connection, one producer UUID, independently expiring facts."""
 
-    def __init__(self, ttl=10.0, clock=time.monotonic):
+    def __init__(self, ttl=10.0, clock=time.monotonic, *, inventory_current=False, utc_clock=time.time):
         require(number(ttl) and 0 < ttl <= 300)
         self.ttl, self.clock = ttl, clock
         self.session = None
@@ -199,6 +204,13 @@ class Window:
         self.facts = {}
         self.inventory = None
         self.inventory_at = None
+        require(type(inventory_current) is bool)
+        self.inventory_current = inventory_current
+        self.utc_clock = utc_clock
+        self.inventory_meta = None
+        self.inventory_last_id = None
+        self.inventory_source_at = None
+        self.inventory_count = None
         self.loading = None  # no world context before the first valid menu witness
         self.menu_gameplay = False
         self.world_time_seq = 0
@@ -222,8 +234,87 @@ class Window:
     def expire(self):
         now = self.clock()
         self.facts = {k: v for k, v in self.facts.items() if now - v[0] < (min(self.ttl, 2.0) if k == "WORLD_TIME" else self.ttl)}
-        if self.inventory_at is not None and now - self.inventory_at >= self.ttl:
-            self.inventory = self.inventory_at = None
+        if self.inventory_at is not None:
+            ttl = INVENTORY_TTL if self.inventory_meta is not None else self.ttl
+            expired = now - self.inventory_at >= ttl or now < self.inventory_at
+            if self.inventory_meta is not None:
+                age = self.utc_clock() - self.inventory_source_at
+                expired = expired or not 0 <= age < ttl
+            if expired:
+                self.inventory = self.inventory_at = None
+
+    def _inventory_current(self, f, now):
+        """Commit one bounded acknowledged chain link, or raise before ACK.
+
+        The reference example checks UTC and receipt age, not OS peer identity.
+        Retain only the latest metadata and reconstructed multiset. Expiration
+        revokes the baseline; a new complete root is the only recovery.
+        """
+        p, kind, mid = f["payload"], f["observation_type"], f["message_id"]
+        m = f["provenance"].get("inventory_current_contract")
+        require(self.inventory_current and isinstance(m, dict))
+        prior = self.inventory_meta
+        generation = prior["generation"] if prior is not None else 0
+        sequence = prior["sequence"] if prior is not None else 0
+        mandatory = {"version", "generation", "sequence", "revision"}
+        if self.inventory_last_id is not None:
+            mandatory.add("previous_id")
+        negative = kind == "INVENTORY_UNAVAILABLE"
+        root = kind == "INVENTORY_SNAPSHOT"
+        if not negative:
+            mandatory |= {"root_id", "state_id"}
+        require(set(m) == mandatory and m.get("version") == "0.1"
+                and integer(m.get("generation"), 1, CHAIN_CAP)
+                and integer(m.get("sequence"), 1, CHAIN_CAP)
+                and integer(m.get("revision"), 0, CHAIN_CAP)
+                and m["sequence"] == sequence + 1
+                and m.get("previous_id") == self.inventory_last_id
+                and p.get("scope") == "player_transaction_inventory")
+        if negative:
+            require(m["generation"] == max(1,generation) and m["revision"] == 0
+                    and set(p) == {"scope","reason"} and p.get("reason") in
+                    {"READ_FAILED","PARTIAL","ENTRY_LIMIT","FRAME_LIMIT"})
+            state, count, source_at = None, None, None
+        else:
+            require(self.menu_gameplay and self.loading is False
+                    and identity(m.get("root_id")) and identity(m.get("state_id")))
+            source_at = datetime.fromisoformat(f["timestamp"].replace("Z","+00:00")).timestamp()
+            require(0 <= self.utc_clock()-source_at < INVENTORY_TTL)
+            if root:
+                require(m["generation"] == generation + 1 and m["revision"] == 1
+                        and m["root_id"] == m["state_id"] == mid)
+                state = snapshot(p)
+                require(state is not None)
+                count = p["entry_count"]
+            else:
+                require(prior is not None and self.inventory is not None
+                        and self.inventory_source_at is not None
+                        and source_at >= self.inventory_source_at
+                        and m["generation"] == generation
+                        and m["root_id"] == prior.get("root_id"))
+                if kind == "INVENTORY_DELTA":
+                    require(m["revision"] == prior["revision"] + 1 and m["state_id"] == mid)
+                    state = delta(p,self.inventory)
+                    require(state is not None)
+                    count = sum(state.values())
+                else:
+                    require(kind == "INVENTORY_UNCHANGED"
+                            and set(p) == {"scope","entry_count"}
+                            and integer(p.get("entry_count"),0,MAX_ENTRIES)
+                            and p["entry_count"] == self.inventory_count
+                            and m["revision"] == prior["revision"]
+                            and m["state_id"] == prior.get("state_id"))
+                    # O(1) here: no state hashing/copy/rebuild for equality receipt.
+                    state, count = self.inventory, self.inventory_count
+        # State/metadata/receipt are committed together before returning the ACK.
+        self.inventory = state
+        self.inventory_count = count
+        self.inventory_source_at = source_at
+        self.inventory_at = now if state is not None else None
+        self.inventory_meta = dict(m)
+        self.inventory_last_id = mid
+        return {"version":"0.1","generation":m["generation"],"sequence":m["sequence"],
+                "revision":m["revision"]}
 
     def accept(self, frame):
         self.expire()
@@ -255,6 +346,11 @@ class Window:
         require(isinstance(prov, dict) and prov.get("sensor") == "cyberpunk_runtime"
                 and prov.get("adapter") == "chumpilot_cet" and text(prov.get("method"))
                 and isinstance(p, dict))
+        ack = None
+        tagged = "inventory_current_contract" in prov
+        require(not tagged or kind in INVENTORY_KINDS)
+        if kind in INVENTORY_KINDS:
+            require(tagged == self.inventory_current and (tagged or kind in {"INVENTORY_SNAPSHOT","INVENTORY_DELTA"}))
         now = self.clock()
         if kind == "MENU_STATE":
             require(type(p.get("is_menu")) is bool and type(p.get("is_loading")) is bool
@@ -264,7 +360,10 @@ class Window:
                     and (p["normalized_category"] == "loading") == p["is_loading"])
             self.loading = p["is_loading"]
             self.menu_gameplay = not p["is_menu"] and not p["is_loading"] and p["normalized_category"] == "gameplay"
-            if not self.menu_gameplay: self.facts.pop("WORLD_TIME", None)
+            if not self.menu_gameplay:
+                self.facts.pop("WORLD_TIME", None)
+                if self.inventory_meta is not None:
+                    self.inventory = self.inventory_at = None
             if self.loading:
                 self.world_time_previous = None
                 self.revoke_world()
@@ -289,6 +388,8 @@ class Window:
                     and integer(p.get("generation")) and type(p.get("terminal")) is bool)
             self.facts.pop("ACTIVE_QUEST", None)
             self.facts.pop("ACTIVE_OBJECTIVE", None)
+        elif kind in INVENTORY_KINDS and tagged:
+            ack = self._inventory_current(f, now)
         else:
             require(self.loading is False)
             if kind == "PLAYER_POSITION":
@@ -330,7 +431,7 @@ class Window:
                 self.inventory = delta(p, self.inventory)
                 self.inventory_at = now if self.inventory is not None else None
         # Never turn an invalidation or a partial inventory into a positive fact.
-        if kind not in {"JOURNAL_UNAVAILABLE", "INVENTORY_SNAPSHOT", "INVENTORY_DELTA", "WORLD_TIME"}:
+        if kind not in INVENTORY_KINDS | {"JOURNAL_UNAVAILABLE", "WORLD_TIME"}:
             self.facts[kind] = (now, p)
         if len(self.recent) >= 4096:
             self.recent_set.remove(self.recent.popleft())
@@ -338,7 +439,10 @@ class Window:
         self.recent_set.add(mid)
         self.session, self.ids = sid, ids
         self.accepted += 1
-        return {"status": "accepted", "message_id": mid}
+        reply = {"status": "accepted", "message_id": mid}
+        if ack is not None:
+            reply["inventory_current_ack"] = ack
+        return reply
 
     def summary(self):
         self.expire()
@@ -387,6 +491,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=20770)
     parser.add_argument("--ttl", type=float, default=10.0, help="example receive-age expiry, seconds")
+    parser.add_argument("--inventory-current", action="store_true", help="admit optional acknowledged inventory chain")
     parser.add_argument("--idle-timeout", type=float, default=10.0,
                         help="disconnect idle peer; choose above the configured heartbeat interval")
     args = parser.parse_args()
@@ -401,7 +506,7 @@ def main():
             while True:
                 conn, _ = listener.accept()
                 with conn:
-                    window = Window(args.ttl)
+                    window = Window(args.ttl, inventory_current=args.inventory_current)
                     serve_connection(conn, window, args.idle_timeout)
                     print("Connection ended; accepted observations:", window.accepted, flush=True)
         except KeyboardInterrupt:
