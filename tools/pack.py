@@ -21,7 +21,8 @@ COMMON_NAMES = ("README.md", "LICENSE", "PROTOCOL.md", "THIRD_PARTY.md", "CHANGE
 SOURCE_EXTRAS = (".gitignore", ".gitattributes", "examples/receiver.py",
                  "examples/test_receiver.py", "tools/pack.py",
                  "examples/expanded_contract.py", "examples/expanded_reader.py", "examples/test_expanded_reader.py",
-                 "examples/cet_follow.py", "examples/test_cet_follow.py", "examples/test_world_time.py")
+                 "examples/cet_follow.py", "examples/test_cet_follow.py", "examples/test_world_time.py",
+                 "examples/test_inventory_current.py")
 MANIFEST = "release-manifest.json"
 
 
@@ -56,15 +57,20 @@ def manifest(files):
         raise ValueError("PACKAGE_ALLOWLIST_MISMATCH")
     hashes = {n: sha(canonical(raw)) for n, raw in sorted(files.items())}
     runtime = {n: hashes[prefix+n] for n in RUNTIME_NAMES}
-    return {"product": "DeepBide-Telemetry", "version": "1.2.0",
-            "scope": "PUBLIC_RELEASE_DISTRIBUTION", "qualification_prepared_date": "2026-11-28", "license": "MIT",
+    return {"product": "DeepBide-Telemetry", "version": "1.3.0",
+            "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED", "qualification_prepared_date": "2026-11-29", "license": "MIT",
             "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
             "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-            "qualification": "PHYSICAL_TRANSPORT_FRACTIONAL_UTC_PASS_SCOPED_OFFLINE_REGRESSION_PARENT_EVIDENCE_RETAINED",
-            "physical_revision": "ATTEMPT13_82A5EA5_EXACT_RUNTIME",
+            "qualification": "INVENTORY_CURRENT_OFFLINE_PASS_SCOPED_PARENT_PHYSICAL_EVIDENCE_RETAINED",
+            "physical_revision": "PARENT_V1_2_0_ATTEMPT13_ONLY_NEW_RUNTIME_NOT_PHYSICALLY_VERIFIED",
             "physical_producer_commit": "82a5ea5bb9fbb9995f1f8b0a1633e1d421c60b24",
             "physical_runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
-            "performance_qualification": "HISTORICAL_ONLY_NO_NEW_FPS_OR_SOAK",
+            "performance_qualification": "SYNTHETIC_OFFLINE_COST_SAMPLE_ONLY_NO_NEW_FPS_OR_SOAK",
+            "inventory_current_contract": {"version": "0.1", "config_key": "inventory_current_0_1",
+                                           "default": False, "nominal_poll_seconds": 2.0,
+                                           "nominal_unchanged_seconds": 10.0, "max_witness_bytes": 1024,
+                                           "source_and_ingress_ttl_seconds": 30,
+                                           "physical_qualification": "NOT_VERIFIED"},
             "context_renewal_contract": {"version": "0.1", "config_key": "context_renewal_0_1",
                                          "default": False, "profile": "expanded",
                                          "nominal_poll_seconds": 0.5},
@@ -92,7 +98,7 @@ def archive(files):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as z:
         for name, raw in sorted(all_files.items()):
-            entry = zipfile.ZipInfo(name, (2026, 11, 28, 0, 0, 0))
+            entry = zipfile.ZipInfo(name, (2026, 11, 29, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             z.writestr(entry, raw)

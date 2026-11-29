@@ -1,4 +1,13 @@
-# DeepBide-Telemetry 1.2.0 — cumulative release notes
+# DeepBide-Telemetry 1.3.0 — development candidate notes
+
+New opt-in acknowledged inventory renewal/unavailability; initial/recovery
+full snapshot, existing delta, compact unchanged receipt and bounded
+atomic chain. Default off, same native poll and no periodic full snapshot.
+Only offline fixture evidence for the new runtime. No release or new
+physical qualification. The following 1.2.0 notes are historical retained
+evidence for that exact parent, not certification of this candidate.
+
+## Retained v1.2.0 release notes
 
 Qualification prepared on 28 November 2026. The source branch and
 reproducible packages are not by themselves a published release;

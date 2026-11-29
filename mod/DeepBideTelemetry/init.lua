@@ -24,6 +24,8 @@ local inventoryDeltaBaseline = nil
 -- independently of whether a current local baseline is available.
 local inventoryCompletePublished = false
 local inventoryDeltaElapsed = 0.0
+-- Optional acknowledged inventory chain; no state cache beyond current and one pending read.
+local inventoryCurrent = {generation=0,sequence=0,gameplay=false}
 local gameSessionReady = false
 local worldContextOffered = false
 local requestSocketReset
@@ -174,6 +176,14 @@ local function loadConfig()
       or decoded.schema_version ~= "0.03") then
     error("fractional source UTC requires CP2.5 producer/schema 0.03")
   end
+  if decoded.inventory_current_0_1 ~= nil and type(decoded.inventory_current_0_1) ~= "boolean" then
+    error("invalid boolean config field: inventory_current_0_1")
+  end
+  if decoded.inventory_current_0_1 == true and (decoded.native_candidate_25 ~= true
+      or decoded.schema_version ~= "0.03" or (decoded.poll_interval_seconds or 0.5) ~= 0.5
+      or (decoded.inventory_delta_poll_seconds or 2.0) ~= 2.0) then
+    error("inventory current requires CP2.5 producer and existing 0.5/2 second polling")
+  end
   if decoded.world_time_0_1 ~= nil and type(decoded.world_time_0_1) ~= "boolean" then
     error("invalid boolean config field: world_time_0_1")
   end
@@ -284,6 +294,7 @@ local function suspendNativeCandidate25(reason)
 end
 
 local function clearPendingAcks()
+  inventoryCurrent = {generation=0,sequence=0,gameplay=false}
   pendingAcks = {}
   pendingAckCount = 0
   pendingInventoryAck = nil
@@ -310,7 +321,9 @@ local function checkPendingAcks(delta)
   return true
 end
 
-local function sendObservation(observationType, payload, method, deduplicate, stateKey, observedAt)
+-- Keep chain promotion behind BOTH a successful offer and its specific ACK.
+-- The callback may execute synchronously before SendCommand returns.
+local function sendObservation(observationType, payload, method, deduplicate, stateKey, observedAt, inventoryOffer)
   if not connected or socket == nil then
     return false
   end
@@ -329,6 +342,7 @@ local function sendObservation(observationType, payload, method, deduplicate, st
   end
 
   local inventoryMessage = observationType == "INVENTORY_SNAPSHOT" or observationType == "INVENTORY_DELTA"
+    or observationType == "INVENTORY_UNCHANGED" or observationType == "INVENTORY_UNAVAILABLE"
   if inventoryMessage and pendingInventoryAck ~= nil then return false end
   if pendingAckCount >= ACK_MAX_PENDING then
     reportOnce("receiver-ack-budget", "receiver acknowledgment window exhausted; resynchronizing")
@@ -384,10 +398,37 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     }
   end
 
+  if inventoryOffer then
+    local chain = inventoryCurrent
+    local root = observationType == "INVENTORY_SNAPSHOT"
+    local negative = observationType == "INVENTORY_UNAVAILABLE"
+    local changed = observationType == "INVENTORY_DELTA"
+    local generation = chain.generation + ((root or chain.generation == 0) and 1 or 0)
+    local sequence = chain.sequence + 1
+    local revision = negative and 0 or root and 1 or (chain.revision or 0) + (changed and 1 or 0)
+    if generation > 2147483647 or sequence > 2147483647 or revision > 2147483647 then
+      requestSocketReset(); return false
+    end
+    local meta = {version="0.1",generation=generation,sequence=sequence,revision=revision,
+      previous_id=chain.last_id}
+    if not negative then
+      meta.root_id = root and envelope.message_id or chain.root_id
+      meta.state_id = (root or changed) and envelope.message_id or chain.state_id
+      if not meta.root_id or not meta.state_id then requestSocketReset(); return false end
+    end
+    envelope.provenance.inventory_current_contract = meta
+    inventoryOffer.meta = meta
+    inventoryOffer.id = envelope.message_id
+    inventoryOffer.kind = observationType
+  end
   local encoded = stableJson(envelope)
   if encoded == nil then
     reportOnce("envelope-" .. observationType, "cannot encode envelope for " .. observationType)
     return false
+  end
+  if inventoryOffer and (#encoded + 1 > 1048576 or
+      (observationType == "INVENTORY_UNCHANGED" and #encoded + 1 > 1024)) then
+    return false, "FRAME_LIMIT"
   end
   -- Sequence is allocated when a complete Observation is materialized, before
   -- SendCommand can fail or a later transport callback can reorder delivery.
@@ -400,6 +441,7 @@ local function sendObservation(observationType, payload, method, deduplicate, st
   pendingAcks[id] = ackClock
   pendingAckCount = pendingAckCount + 1
   if inventoryMessage then pendingInventoryAck = id end
+  if inventoryOffer then inventoryCurrent.pending = inventoryOffer end
   local ok, offered = pcall(function()
     return socket:SendCommand(encoded, 3)
   end)
@@ -410,6 +452,22 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     return false
   end
   if not connected or socketResetPending then return false end
+  if inventoryOffer then
+    inventoryOffer.offered = true
+    if inventoryOffer.acked and inventoryCurrent.pending == inventoryOffer then
+      inventoryCurrent.pending = nil
+      local m = inventoryOffer.meta
+      inventoryCurrent.generation = m.generation
+      inventoryCurrent.sequence = m.sequence
+      inventoryCurrent.revision = m.revision
+      inventoryCurrent.last_id = inventoryOffer.id
+      inventoryCurrent.root_id = m.root_id
+      inventoryCurrent.state_id = m.state_id
+      inventoryCurrent.entries = inventoryOffer.entries
+      inventoryCurrent.sample_at = inventoryOffer.sample_at
+      inventoryCurrent.negative = m.revision == 0
+    end
+  end
   if shouldDeduplicate or liveTarget or liveJournal then
     lastValues[observationType] = comparisonKey
   end
@@ -465,6 +523,11 @@ local function revokeWorldContext(reason, terminal, transportBoundary)
     if kind ~= "MENU_STATE" and kind ~= "JOURNAL_UNAVAILABLE" then lastValues[kind] = nil end
   end
   inventorySnapshotPending = gameSessionReady
+  if config and config.inventory_current_0_1 == true then
+    if inventoryCurrent.pending then requestSocketReset() end
+    inventoryCurrent.entries = nil
+    inventoryCurrent.gameplay = false
+  end
   inventoryDeltaBaseline = nil
   inventoryCompletePublished = false
   inventoryDeltaElapsed = 0.0
@@ -642,6 +705,10 @@ local function registerInventoryLifecycleObservers()
   -- starts. Game.GetPlayer() can already expose a frontend puppet before that,
   -- whose TransactionSystem list is not the loaded save inventory.
   Observe("QuestTrackerGameController", "OnInitialize", function()
+    -- An unannounced tracker restart is an ambiguous world boundary.
+    if config and config.inventory_current_0_1 == true and connected and inventoryCurrent.gameplay then
+      requestSocketReset()
+    end
     gameSessionReady = true
     if menuContext.is_loading or loadingProgressUnknown then
       loadingRecoveryTracker = true
@@ -685,6 +752,10 @@ local function registerInventoryLifecycleObservers()
       invalidateJournal("session_boundary", true)
     end
     gameSessionReady = false
+    if config and config.inventory_current_0_1 == true and connected
+        and (inventoryCurrent.entries ~= nil or inventoryCurrent.pending ~= nil) then
+      requestSocketReset()
+    end
     if worldClock and connected then worldClock:invalidate("session_boundary") end
     loadingRecoveryTracker = false
     loadingRecoverySamples = 0
@@ -907,7 +978,11 @@ local function readInventoryState(player, stashScope)
     return Game.GetTransactionSystem():GetItemList(player)
   end)
   if not ok then
-    reportOnce("inventory-list", "inventory GetItemList failed: " .. tostring(firstResult))
+    if not stashScope and config.inventory_current_0_1 == true then
+      reportOnce("inventory-list", "inventory GetItemList failed")
+    else
+      reportOnce("inventory-list", "inventory GetItemList failed: " .. tostring(firstResult))
+    end
     return nil
   end
 
@@ -929,18 +1004,43 @@ local function readInventoryState(player, stashScope)
     return {entries={},entry_count=0,source_entry_count=#sourceItems,
       excluded_entry_count=#sourceItems,max_entries=limit,truncated=true}
   end
+  local current = not stashScope and config.inventory_current_0_1 == true
+  local expected = current and #sourceItems or nil
+  local currentStringBytes = 0
+  if current and expected > limit then return nil, "ENTRY_LIMIT" end
   local entries = {}
   local sourceEntryCount = 0
   local excludedEntryCount = 0
-  for _, itemData in ipairs(sourceItems) do
+  -- Current contract inspects dense array keys in the same traversal.
+  -- Legacy and stash retain the exact original ipairs behavior.
+  local iterator = current and pairs or ipairs
+  local function validText(v) return type(v) == "string" and #v > 0 and #v <= 16384 and v:match("%S") end
+  for index, itemData in iterator(sourceItems) do
+    if current and (type(index) ~= "number" or index ~= math.floor(index)
+        or index < 1 or index > expected or sourceEntryCount >= limit) then
+      return nil, "PARTIAL"
+    end
     sourceEntryCount = sourceEntryCount + 1
     local entry = inventoryEntry(itemData,stashScope)
+    if current and entry ~= nil then
+      if not validText(entry.item_id) or not (entry.item_id:match("^%d+$") or entry.item_id:match("^%d+ULL$"))
+          or entry.quantity > 9007199254740991
+          or (entry.record_id ~= nil and not validText(entry.record_id))
+          or (entry.item_type ~= nil and not validText(entry.item_type)) then entry = nil end
+      if entry ~= nil then
+        -- Reject guaranteed oversize raw strings before the full envelope is
+        -- materialized. Exact encoded length is still checked at offer time.
+        currentStringBytes = currentStringBytes + #entry.item_id + #(entry.record_id or "") + #(entry.item_type or "")
+        if currentStringBytes > 1048576 then return nil, "FRAME_LIMIT" end
+      end
+    end
     if entry == nil then
       excludedEntryCount = excludedEntryCount + 1
     else
       table.insert(entries, entry)
     end
   end
+  if current and sourceEntryCount ~= expected then return nil, "PARTIAL" end
   table.sort(entries, inventoryEntryLess)
 
   local truncated = #entries > limit
@@ -1168,6 +1268,72 @@ local function compareInventoryStates(beforeEntries, afterEntries)
   end
   table.sort(changes, inventoryChangeLess)
   return changes, affectedEntryCount
+end
+
+-- Opt-in current contract: one existing player list read on each eligible
+-- 2-second poll. No periodic full snapshot, second enumeration or full hash.
+local function observeInventoryCurrent(player, isMenu)
+  local chain = inventoryCurrent
+  if isMenu ~= false then
+    if chain.pending then requestSocketReset(); return end
+    chain.entries = nil
+    chain.gameplay = false
+    return
+  end
+  if not connected or not gameSessionReady then return end
+  if not chain.gameplay then
+    chain.gameplay = true
+    chain.entries = nil
+    -- Initial epoch may synchronize immediately; rapid menu toggles must
+    -- never trigger extra inventory reads inside the existing 2s interval.
+    if not chain.ever_read then inventoryDeltaElapsed = 2.0 end
+  end
+  if pendingInventoryAck ~= nil or chain.pending ~= nil or inventoryDeltaElapsed < 2.0 then return end
+  inventoryDeltaElapsed = 0.0
+  chain.ever_read = true
+  -- Expired acknowledged state cannot be refreshed by a compact witness.
+  if chain.sample_at and ackClock - chain.sample_at >= 30.0 then chain.entries = nil end
+  local sampleAt = ackClock
+  local observedAt = sourceTimestampUtc()
+  local state, reason = readInventoryState(player)
+  local function negative(why)
+    chain.entries = nil
+    if chain.negative then return end -- repeated failed reads remain unknown
+    local ok = sendObservation("INVENTORY_UNAVAILABLE",
+      {scope="player_transaction_inventory",reason=why},
+      "TransactionSystem:GetItemList(player) unavailable",false,nil,observedAt,{sample_at=sampleAt})
+    if not ok and connected then requestSocketReset() end
+  end
+  if not inventoryStateIsComplete(state) then
+    negative(reason or (state and "PARTIAL" or "READ_FAILED"))
+    return
+  end
+  local payload, kind, method
+  if chain.entries == nil then
+    kind = "INVENTORY_SNAPSHOT"
+    payload = {sync_kind="STATE_SYNC",scope="player_transaction_inventory",
+      entries=state.entries,entry_count=state.entry_count,source_entry_count=state.source_entry_count,
+      excluded_entry_count=0,max_entries=state.max_entries,truncated=false}
+    method = "TransactionSystem:GetItemList(player) complete multiset"
+  else
+    local changes, count = compareInventoryStates(chain.entries,state.entries)
+    if #changes == 0 then
+      if ackClock - chain.sample_at < 10.0 then return end
+      kind = "INVENTORY_UNCHANGED"
+      payload = {scope="player_transaction_inventory",entry_count=state.entry_count}
+      method = "TransactionSystem:GetItemList(player) equal multiset"
+    else
+      kind = "INVENTORY_DELTA"
+      payload = {sync_kind="STATE_CHANGE",scope="player_transaction_inventory",
+        changes=changes,change_count=#changes,affected_entry_count=count}
+      method = "derived:TransactionSystem:GetItemList(player) multiset diff"
+    end
+  end
+  local ok, failed = sendObservation(kind,payload,method,false,"inventory-current",observedAt,
+    {entries=state.entries,sample_at=sampleAt})
+  if not ok and connected then
+    if failed == "FRAME_LIMIT" then negative("FRAME_LIMIT") else requestSocketReset() end
+  end
 end
 
 local function observeInventoryDelta(player)
@@ -1846,10 +2012,14 @@ local function pollTelemetry(candidateDelta)
   observeVehicle(player)
   observeDistrict()
   observeTargetedEntity(player)
-  local snapshotSent = observeInventorySnapshot(player)
-  if not snapshotSent and inventoryDeltaElapsed >= (config.inventory_delta_poll_seconds or 2.0) then
-    inventoryDeltaElapsed = 0.0
-    observeInventoryDelta(player)
+  if config.inventory_current_0_1 == true then
+    observeInventoryCurrent(player,isMenu)
+  else
+    local snapshotSent = observeInventorySnapshot(player)
+    if not snapshotSent and inventoryDeltaElapsed >= (config.inventory_delta_poll_seconds or 2.0) then
+      inventoryDeltaElapsed = 0.0
+      observeInventoryDelta(player)
+    end
   end
 end
 
@@ -1935,7 +2105,32 @@ local function receiveResponse(command)
     local id = response.message_id
     pendingAcks[id] = nil
     pendingAckCount = pendingAckCount - 1
-    if pendingInventoryAck == id then pendingInventoryAck = nil end
+    if pendingInventoryAck == id then
+      if config.inventory_current_0_1 == true then
+        local p = inventoryCurrent.pending
+        local a = response.inventory_current_ack
+        if not p or p.id ~= id or type(a) ~= "table" or a.version ~= "0.1"
+            or a.generation ~= p.meta.generation or a.sequence ~= p.meta.sequence
+            or a.revision ~= p.meta.revision then
+          requestSocketReset(); return
+        end
+        p.acked = true
+        if p.offered then
+          inventoryCurrent.pending = nil
+          local m = p.meta
+          inventoryCurrent.generation = m.generation
+          inventoryCurrent.sequence = m.sequence
+          inventoryCurrent.revision = m.revision
+          inventoryCurrent.last_id = id
+          inventoryCurrent.root_id = m.root_id
+          inventoryCurrent.state_id = m.state_id
+          inventoryCurrent.entries = p.entries
+          inventoryCurrent.sample_at = p.sample_at
+          inventoryCurrent.negative = m.revision == 0
+        end
+      end
+      pendingInventoryAck = nil
+    end
     reportedErrors["receiver-invalid"] = nil
     reportedErrors["receiver-ack-timeout"] = nil
     reportedErrors["receiver-ack-budget"] = nil

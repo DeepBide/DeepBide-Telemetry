@@ -1,6 +1,6 @@
 # DeepBide-Telemetry wire guide
 
-Version 1.2.0 for Cyberpunk 2077 2.5. The game producer
+Version 1.3.0 development candidate for Cyberpunk 2077 2.5. The game producer
 does not depend on a particular consumer, assistant, database or HUD. No game
 version, dependency binary or producer identity is authenticated by this
 protocol alone. The example is for a local developer, not an approved deployment.
@@ -113,9 +113,111 @@ while the connection is healthy. The receiver's monotonic clock only bounds
 receipt age, not game/source freshness, and sender timestamp is not trusted
 as an authenticated clock. A fresh row can renew only the fact it actually
 reports. A later delta does not renew an expired full inventory baseline.
+The opt-in acknowledged inventory extension below can renew only an
+unexpired, verified reconstruction; its fixed inventory age is separate.
 The example retains a loading boundary until an explicit nonloading menu
 witness and requires a menu witness before world data. It is not an advice
 engine or a complete product admission implementation.
+
+### Opt-in acknowledged current inventory 0.1 (1.3.0 candidate)
+
+`inventory_current_0_1` is false by default (absence is equivalent).
+It requires the enabled CP2.5/schema-0.03 producer and the existing
+0.5 s general / 2 s inventory poll. Both baseline and expanded profiles
+are supported offline. Enable only with a consumer that implements the
+ACK contract below; a legacy acceptance ACK is deliberately insufficient.
+
+The player_transaction_inventory scope is exactly the existing
+(item_id, record_id or empty, item_type or empty, quantity) multiset.
+Do not infer current equipped/stash state, every item property, acquisition
+cause or authoritative absence from unresolved record identities. A
+complete array read has matching counts, no sparse/foreign keys,
+exclusions or truncation, and at most 1024 entries. A missing/failed read
+is never an empty inventory. The producer checks raw string-byte bounds
+and exact encoded size (1 MiB including framing); the compact witness
+is capped at 1024 encoded bytes including LF. An oversize or invalid
+read revokes current context, not a truncated positive.
+
+After a complete initial or recovery INVENTORY_SNAPSHOT, reuse the
+existing actual native GetItemList call and multiset comparison at each
+eligible 2 s inventory poll. On change send INVENTORY_DELTA as before.
+On equality, offer the new INVENTORY_UNCHANGED only when at least
+10 seconds of producer update time have elapsed since the last
+acknowledged inventory sample. Its payload is just
+`{"scope":"player_transaction_inventory","entry_count":49}`.
+No extra native traversal, periodic full snapshot, whole-state hash or
+whole-state JSON serialization is performed on this path. No burst
+catch-up. A due poll samples UTC before the native read (using the
+already available fractional UTC option if enabled); ACK delay cannot
+retimestamp it. These are nominal cadences, not delivery guarantees.
+A new delta renews only the verified resulting state. One pending
+inventory ACK covers all four inventory kinds.
+
+New INVENTORY_UNAVAILABLE payload:
+`{"scope":"player_transaction_inventory","reason":"READ_FAILED"}`.
+Reasons READ_FAILED, PARTIAL, ENTRY_LIMIT, FRAME_LIMIT. This revokes
+the baseline. Repeated failures are coalesced until a new complete
+sync; the producer retries at the existing eligible cadence. If a
+negative cannot be offered, retire the connection or expire the
+consumer state. Ordinary menus and loading revoke inventory; no
+periodic inventory reading while in menus in this mode. A return
+requires a fresh complete sync, at the existing inventory interval
+(no accelerated read after a rapid menu toggle). Ambiguous tracker
+restarts and in-flight inventory boundaries can conservatively retire
+the TCP epoch. No stored inventory or changes to game/save state.
+
+Every inventory frame in the optional chain has
+`provenance.inventory_current_contract`:
+- version "0.1", generation and sequence positive integers <=2147483647,
+  revision 0..2147483647. Counters never wrap. Sequence is the next
+  link in the acknowledged inventory-only chain, not a global frame
+  number or a count of unsuccessful reads.
+- previous_id is the previous accepted inventory message UUID, omitted
+  only for the first frame in the connection. Snapshot sets generation
+  = previous generation + 1 (initial 1), revision=1, root_id and state_id
+  both equal its own message_id.
+- Delta requires the same generation/root and a still valid prior
+  reconstructed state; revision increases by one and state_id becomes
+  its message_id. Unchanged retains generation, root, revision and
+  state_id, has the exact reconstructed entry_count, and advances
+  previous_id/sequence without rebuilding the multiset.
+- Negative uses the current generation (1 if first), revision=0,
+  no root_id or state_id, and advances previous_id/sequence. It cannot
+  carry entries or assert possession. Recovery requires a new
+  complete snapshot generation with the next chain sequence.
+- Session/user/run/connection/scope must remain exact. A new complete
+  root may replace a revoked/expired baseline; it is never a silent
+  historical replay. Ordinary menu/loading revokes validity without
+  discarding the last chain link. A TCP reset clears all chain state.
+
+A consumer must validate and reconstruct atomically BEFORE returning
+the enriched ACK, e.g.
+```json
+{"status":"accepted","message_id":"00000000-0000-4000-8000-000000000002","inventory_current_ack":{"version":"0.1","generation":1,"sequence":1,"revision":1}}
+```
+The producer registers the candidate before SendCommand. Both a
+successful offer and an exact accepted ACK (message_id plus version,
+generation, sequence, revision) are required to advance the anchor;
+this handles synchronous or asynchronous callbacks. A refusal,
+wrong/legacy/late ACK, timeout or ambiguous boundary must not establish
+new state. Existing 256 outstanding ACK / 15 s timeout remain.
+Consumer rejects malformed, duplicate, skipped, mixed-epoch, mismatched
+root/previous/revision, invalid delta or expired chain before ACK,
+and revokes on rejection. No heartbeat or late frame can resurrect
+expired state. On failure use the existing bounded connection recovery.
+
+The reference Python receiver explicitly opts in with
+`--inventory-current`; legacy and tagged inventory frames are not mixed.
+It enforces independent 30 s source UTC and monotonic receipt age
+for this opt-in inventory only, never extending other fact TTLs.
+It rejects future or backward continuation timestamps and does O(1)
+state-reference/count verification for unchanged (no copy/hash).
+This example has no authenticated OS peer or production application
+policy. Real consumers independently enforce actual approved producer,
+peer, identity, ingress, lifecycle and freshness gates (including
+the existing 30 s maximum for current inventory), and recheck them
+before use. ACK alone is not identity/semantic qualification.
+No physical/performance guarantee follows from offline validation.
 
 ### Opt-in current-context renewal 0.1
 

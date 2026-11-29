@@ -1,9 +1,10 @@
-# Install, upgrade and remove DeepBide-Telemetry 1.2.0
+# Install, upgrade and remove DeepBide-Telemetry 1.3.0 candidate
 
-This independent read-only mod is qualified for Cyberpunk 2077 2.5,
+The v1.2.0 parent is qualified within its documented scope for Cyberpunk 2077 2.5,
 Windows x64 (game executable file version 3.0.88.46235), with the
 separately installed dependencies and exact RedSocket 0.5.2 build
-listed in README.md. Do not treat later versions as qualified.
+listed in README.md. The new candidate delta is offline-only; do not
+install into an existing qualified trial without separate approval.
 
 ## Installation and upgrade from 1.0.0
 
@@ -54,6 +55,7 @@ settings. All optional features remain off by default.
 | native_budget_fence_0_1 | false | Requires expanded + renewal + 0.5 s poll |
 | world_time_0_1 | false | Requires enabled producer + schema 0.03 + 0.5 s poll; nominal 1 s clock sampling |
 | source_utc_fractional_0_1 | false | Requires enabled producer + schema 0.03; canonical fractional source UTC before critical reads |
+| inventory_current_0_1 | false | Optional acknowledged inventory chain; existing 0.5/2 s polls; nominal 10 s unchanged witness |
 | journal_verification_0_1 | false | Existing optional Journal verification contract |
 | target_live_contract_0_1 | false | Existing optional live-target contract; target_renewal_seconds=1.0 in earlier tested configuration |
 
@@ -61,7 +63,10 @@ For legacy schema-0.03 consumers, start with baseline and all optional
 flags false. An old consumer may reject WORLD_TIME or fractional
 timestamps: update and review its parser/admission before opting in.
 The public reference receiver supports both timestamp formats and the
-optional world clock. It is a bounded demonstration, not a trusted
+optional world clock. For the new inventory contract enable its explicit
+`--inventory-current` option and enable the producer flag together; do not
+mix legacy/raw acceptance ACKs with the tagged chain. Keep the new flag
+false for all older consumers. It is a bounded demonstration, not a trusted
 peer attestation or production freshness gate.
 
 The final attended 1.2.0 validation used the following config fragment:

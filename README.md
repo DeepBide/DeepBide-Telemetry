@@ -1,8 +1,9 @@
 # DeepBide-Telemetry for Cyberpunk 2077
 
-**v1.2.0 · MIT · Windows x64**
+**v1.3.0 development candidate · NOT RELEASED · MIT · Windows x64**
 
-Qualification prepared on 28 November 2026. See [RELEASE.md](RELEASE.md)
+Historical v1.2.0 qualification prepared on 28 November 2026. The new
+1.3.0 inventory extension is offline-qualified only; no physical claim. See [RELEASE.md](RELEASE.md)
 for the cumulative changes and exact evidence scope; publication status is
 shown on the official GitHub Releases page.
 
@@ -98,6 +99,18 @@ the active configuration). To uninstall, close the game and launcher,
 stop only your own receiver, remove only the DeepBideTelemetry directory,
 and restore your prior backups if needed. Remove RedSocket separately only
 if no other installed mod needs it, following its own instructions.
+
+### Optional acknowledged inventory renewal (1.3.0 candidate)
+
+Set `inventory_current_0_1=true` only with a consumer that implements the
+new atomic inventory ACK contract. It reuses the existing 2-second native
+inventory read, sends the initial/recovery full snapshot and normal deltas,
+and sends a compact equality witness at nominal 10-second intervals if
+unchanged. No additional native list read, full-state hash or periodic full
+snapshot. Invalid reads revoke the scope, not imply missing possessions.
+The new reference receiver supports `--inventory-current`; older consumers
+must keep the flag false. See PROTOCOL.md for chain and expiry details.
+This is a new offline candidate, not a new physical/FPS qualification.
 
 ### Opt-in current-context renewal (1.2.0)
 
