@@ -2,6 +2,12 @@
 
 ## v1.3.0 — development candidate, not released
 
+- Optional NCPD nearby-only 0.2: independent nonzero POI identity with
+  optional/absent root, bounded World poll and explicit invalidation;
+  no current-activity or completion claim. Default false; offline only.
+- Retain parent inventory scoped physical transport evidence, without
+  treating it as validation of the new NCPD runtime.
+
 - Optional acknowledged INVENTORY_UNCHANGED / INVENTORY_UNAVAILABLE,
   complete player multiset root and atomic delta chain, no repeated full
   snapshot or additional native list poll. Default false.

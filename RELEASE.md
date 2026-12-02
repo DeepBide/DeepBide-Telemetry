@@ -3,8 +3,12 @@
 New opt-in acknowledged inventory renewal/unavailability; initial/recovery
 full snapshot, existing delta, compact unchanged receipt and bounded
 atomic chain. Default off, same native poll and no periodic full snapshot.
-Only offline fixture evidence for the new runtime. No release or new
-physical qualification. The following 1.2.0 notes are historical retained
+The acknowledged inventory parent has scoped physical transport evidence
+(25/25 reconciled inventory operations on 30 November 2026). The new
+nearby-only NCPD 0.2 delta is offline-only; no new physical qualification.
+It reuses the historical independently identified POI with root zero;
+no current activity or terminal inference. Default false, no additional
+service, dependency, save access or broad Journal enumeration. No release. The following 1.2.0 notes are historical retained
 evidence for that exact parent, not certification of this candidate.
 
 ## Retained v1.2.0 release notes

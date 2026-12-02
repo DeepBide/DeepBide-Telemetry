@@ -119,6 +119,92 @@ The example retains a loading boundary until an explicit nonloading menu
 witness and requires a menu witness before world data. It is not an advice
 engine or a complete product admission implementation.
 
+### Opt-in NCPD nearby-only candidate 0.2 (unreleased)
+
+`ncpd_poi_nearby_0_2` defaults false (absence equivalent), requires CP2.5
+schema 0.03, expanded native profile, context renewal and the existing 0.5 s
+general poll. Enable only with a reviewed compatible consumer. Reuses the
+earlier independent parallel POI diagnostic and its
+`NCPD_PARALLEL_NATIVE_STATE` kind; 0.2 has a deliberately different,
+nearby-only payload and provenance version. Old 0.1 root/last-chance
+receivers must not silently accept it. No current-activity or terminal
+mapping is supplied.
+
+A verified gameplay poll reads at most one World mappin array per four
+seconds of producer update time, no catch-up, no Map fallback, at most
+512 array entries and eight distinct eligible candidates. A best-effort
+5 ms os.clock guard aborts the scan instead of offering a partial positive;
+it cannot interrupt a native getter or bound engine materialization,
+allocation/GC, serialization or scheduling time. No additional poll on
+rapid menu toggles. Default off makes zero extra list calls. Existing native
+stream/budget, inventory and clock contracts are unchanged.
+
+Use only the allowlisted native variants GangWatchVariant,
+HiddenStashVariant and OutpostVariant with DiscoveredPhase and native
+distance <=115 m. These are candidate marker categories, not a proof of
+current activity or a complete census. No undiscovered marker is emitted.
+Select one closest eligible POI only if every inspected array entry is
+valid for selection, and a distinct second candidate is >=35 m farther
+away. Exact duplicate marker observations may collapse; conflicting
+identity/variant/root/distance, incomplete arrays or overflow revoke.
+A completed marker phase does not establish completion and is not emitted
+as a positive. No combat/quest-title/proximity heuristic, last-chance
+root handle, save access, location coordinates, HUD text or game writes.
+
+Positive example payload (synthetic identity):
+
+```json
+{"contract_version":"0.2","generation":1,"sample_seq":1,"availability":"NEARBY","poi_hash":"505","quest_root_status":"ABSENT","variant":"GangWatchVariant","native_mappin_phase":"DiscoveredPhase","distance_m":2.0,"sample_kind":"nearby","mappin_phase_fresh":true,"journal_root_verified":false}
+```
+
+- Nonzero canonical signed Int32 string poi_hash comes from
+  PointOfInterestMappin.GetJournalPathHash. Zero root hash is NOT a
+  rejection. quest_root_status ABSENT means the separate root getter
+  returned zero; UNAVAILABLE means missing/invalid getter; REFERENCED
+  carries a separate optional nonzero canonical quest_hash from
+  GetJournalQuestPathHash, not a verified quest root. Never substitute
+  the tracked quest or a parent folder. journal_root_verified stays false.
+- Optional poi_id is the bounded static Journal entry ID returned by a
+  lookup of the exact POI hash and matching GetEntryHash. Hash-only
+  identity remains usable as a marker witness, not a confirmed catalogue
+  mapping. No localized names, parent state or native quest terminal.
+- Provenance ncpd_parallel_candidate must equal
+  {version:"0.2",generation:<same>,game_version:"2.5",
+  terminal_mapping:"NONE",product_admission:"DIAGNOSTIC_ONLY"}.
+- UNAVAILABLE has only contract_version, generation, sample_seq,
+  availability and reason. Reasons READ_FAILED, ENTRY_LIMIT, TIME_BUDGET,
+  PARTIAL, IDENTITY_UNRESOLVED, AMBIGUOUS, NO_ELIGIBLE_MARKER, MENU,
+  WORLD_BOUNDARY. No eligible marker does not imply absence from the
+  game or completion. Repeated read negatives coalesce; fresh positive
+  samples renew. Explicit boundary negative closes that scope; the next
+  actual eligible read opens a new generation (including a negative).
+- Generation starts at 1 per TCP epoch, increments after boundary; sequence
+  starts at 1 and increases exactly once per offered row, no wrap. A failed
+  offer retires the connection. MENU_STATE is offered first; load, tracker
+  detach/restart, unverified world, reconnect and menu invalidate. No native
+  handles retained across polls or generations. The UTC stamp is sampled
+  before the World read using the optional existing source clock.
+- Reference receiver `--ncpd-nearby` admits only this shape. It requires
+  exact epoch/user/run/sequence, current gameplay MENU_STATE with
+  source+receipt age <2 s and positive POI source+receipt age <6 s (or
+  shorter configured receipt TTL). Future/backward positive UTC and
+  malformed/stale/gapped/reordered frames are rejected; negatives revoke
+  immediately and cannot renew. A later actual fresh sample can recover
+  after age expiry; menu/world boundaries require a new generation.
+  Consumer must still independently attest peer/version/install/config
+  and current native lifecycle/backlog/source/freshness before use.
+  Native budget gaps are not repaired by this TCP marker. No CURRENT,
+  engagement, objective success, causal event or NCPD_COMPLETED may be
+  inferred from NEARBY, phase, distance, identity, disappearance or combat.
+
+Earlier physical CP2.5 evidence established an independent discovered
+POI hash with root zero, but not a successful transport of this contract.
+Prior deferred save-backed completion is distinct and unchanged. This
+new bounded producer/consumer delta is validated offline only. A
+source-derived quest tracker presentation seam needs a focused exact
+identity/visibility/active-objective qualification before it can establish
+even presented activity; manual tracking alone is not engagement.
+
 ### Opt-in acknowledged current inventory 0.1 (1.3.0 candidate)
 
 `inventory_current_0_1` is false by default (absence is equivalent).

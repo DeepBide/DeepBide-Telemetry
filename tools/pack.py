@@ -22,7 +22,7 @@ SOURCE_EXTRAS = (".gitignore", ".gitattributes", "examples/receiver.py",
                  "examples/test_receiver.py", "tools/pack.py",
                  "examples/expanded_contract.py", "examples/expanded_reader.py", "examples/test_expanded_reader.py",
                  "examples/cet_follow.py", "examples/test_cet_follow.py", "examples/test_world_time.py",
-                 "examples/test_inventory_current.py")
+                 "examples/test_inventory_current.py", "examples/test_ncpd_nearby.py")
 MANIFEST = "release-manifest.json"
 
 
@@ -58,19 +58,26 @@ def manifest(files):
     hashes = {n: sha(canonical(raw)) for n, raw in sorted(files.items())}
     runtime = {n: hashes[prefix+n] for n in RUNTIME_NAMES}
     return {"product": "DeepBide-Telemetry", "version": "1.3.0",
-            "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED", "qualification_prepared_date": "2026-11-29", "license": "MIT",
+            "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED", "qualification_prepared_date": "2026-12-02", "license": "MIT",
             "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
             "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-            "qualification": "INVENTORY_CURRENT_OFFLINE_PASS_SCOPED_PARENT_PHYSICAL_EVIDENCE_RETAINED",
-            "physical_revision": "PARENT_V1_2_0_ATTEMPT13_ONLY_NEW_RUNTIME_NOT_PHYSICALLY_VERIFIED",
+            "qualification": "NCPD_NEARBY_OFFLINE_PASS_SCOPED_INVENTORY_PARENT_PHYSICAL_EVIDENCE_RETAINED",
+            "physical_revision": "PARENT_V1_2_0_ATTEMPT13_AND_AE8443D_INVENTORY_TRANSPORT_ONLY_NEW_RUNTIME_NOT_PHYSICALLY_VERIFIED",
             "physical_producer_commit": "82a5ea5bb9fbb9995f1f8b0a1633e1d421c60b24",
             "physical_runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
             "performance_qualification": "SYNTHETIC_OFFLINE_COST_SAMPLE_ONLY_NO_NEW_FPS_OR_SOAK",
+            "inventory_as_tested_parent_commit": "ae8443d9da7932acf27bc273ce47956648fbe343",
+            "inventory_as_tested_parent_runtime": "4d8dc19b360bbe5159bffa9b27edb00b2803982e61a9f1ccc52e322a78a711b4",
+            "ncpd_nearby_contract": {"version":"0.2","config_key":"ncpd_poi_nearby_0_2",
+                                     "default":False,"scope":"NEARBY_ONLY","nominal_poll_seconds":4,
+                                     "max_mappins":512,"max_candidates":8,"soft_os_clock_budget_ms":5,
+                                     "source_and_ingress_ttl_seconds":6,"menu_ttl_seconds":2,
+                                     "physical_qualification":"HISTORICAL_MARKER_IDENTITY_ONLY_NEW_RUNTIME_NOT_VERIFIED"},
             "inventory_current_contract": {"version": "0.1", "config_key": "inventory_current_0_1",
                                            "default": False, "nominal_poll_seconds": 2.0,
                                            "nominal_unchanged_seconds": 10.0, "max_witness_bytes": 1024,
                                            "source_and_ingress_ttl_seconds": 30,
-                                           "physical_qualification": "NOT_VERIFIED"},
+                                           "physical_qualification": "PARENT_AE8443D_SCOPED_TRANSPORT_NEW_RUNTIME_NOT_VERIFIED"},
             "context_renewal_contract": {"version": "0.1", "config_key": "context_renewal_0_1",
                                          "default": False, "profile": "expanded",
                                          "nominal_poll_seconds": 0.5},
@@ -98,7 +105,7 @@ def archive(files):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as z:
         for name, raw in sorted(all_files.items()):
-            entry = zipfile.ZipInfo(name, (2026, 11, 29, 0, 0, 0))
+            entry = zipfile.ZipInfo(name, (2026, 12, 2, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             z.writestr(entry, raw)

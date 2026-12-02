@@ -46,6 +46,7 @@ local loadingRecoverySamples = 0
 local loadingProgressUnknown = false
 local nativeCandidate25 = nil
 local worldClock = nil
+local ncpdPoi = {generation=0,sequence=0,opened=false}
 local fractionalUtcFailed = false
 -- Opt-in renewal of four genuine current reads; never refresh cached facts.
 local candidateBaseRenewDue = false
@@ -183,6 +184,14 @@ local function loadConfig()
       or decoded.schema_version ~= "0.03" or (decoded.poll_interval_seconds or 0.5) ~= 0.5
       or (decoded.inventory_delta_poll_seconds or 2.0) ~= 2.0) then
     error("inventory current requires CP2.5 producer and existing 0.5/2 second polling")
+  end
+  if decoded.ncpd_poi_nearby_0_2 ~= nil and type(decoded.ncpd_poi_nearby_0_2) ~= "boolean" then
+    error("invalid boolean config field: ncpd_poi_nearby_0_2")
+  end
+  if decoded.ncpd_poi_nearby_0_2 == true and (decoded.native_candidate_25 ~= true
+      or decoded.native_candidate_profile ~= "expanded" or decoded.context_renewal_0_1 ~= true
+      or (decoded.poll_interval_seconds or 0.5) ~= 0.5) then
+    error("NCPD nearby requires existing expanded current-context profile")
   end
   if decoded.world_time_0_1 ~= nil and type(decoded.world_time_0_1) ~= "boolean" then
     error("invalid boolean config field: world_time_0_1")
@@ -368,6 +377,12 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     },
     confidence = 1.0
   }
+  if observationType == "NCPD_PARALLEL_NATIVE_STATE" then
+    envelope.provenance.ncpd_parallel_candidate = {
+      version="0.2",generation=payload.generation,game_version="2.5",
+      terminal_mapping="NONE",product_admission="DIAGNOSTIC_ONLY"
+    }
+  end
   -- Stamp only the actual fresh BASE read, at its offer boundary. MENU_STATE
   -- precedes the native tick; a barrier emitted inside the poll therefore
   -- cannot retroactively mark MENU_STATE. Consumers must match all four
@@ -476,6 +491,32 @@ local function sendObservation(observationType, payload, method, deduplicate, st
   return true
 end
 
+-- Reuse the earlier CP2.5 parallel POI diagnostic's marker identity,
+-- variant, range and ambiguity rules. A marker is NOT engagement or completion.
+-- Keep no game handles after a poll; no Map fallback, Journal enumeration,
+-- extra port, HUD text, setters or saved metadata access.
+local function ncpdOffer(payload, observedAt)
+  if ncpdPoi.sequence >= 2147483647 then requestSocketReset(); return false end
+  ncpdPoi.sequence = ncpdPoi.sequence + 1
+  payload.contract_version = "0.2"
+  payload.generation = ncpdPoi.generation
+  payload.sample_seq = ncpdPoi.sequence
+  local ok = sendObservation("NCPD_PARALLEL_NATIVE_STATE",payload,
+    "CP2.5 World MappinSystem:GetMappins;POI variant/phase/distance/path hash;optional exact Journal identity",
+    false,"ncpd-poi-nearby",observedAt)
+  if not ok and connected then requestSocketReset() end
+  return ok
+end
+
+local function ncpdBoundary(reason)
+  if not ncpdPoi.opened then return end
+  ncpdPoi.opened = false
+  ncpdPoi.last_reason = nil
+  if connected then
+    ncpdOffer({availability="UNAVAILABLE",reason=reason},sourceTimestampUtc())
+  end
+end
+
 local function invalidateJournal(reason, terminal)
   if config == nil or config.journal_verification_0_1 ~= true then return end
   journalBaseline = { ACTIVE_OBJECTIVE = true, ACTIVE_QUEST = true }
@@ -504,6 +545,7 @@ local function beginProducerSession()
   clearPendingAcks()
   sessionId = newUuid()
   if worldClock then worldClock:reset() end
+  if config.ncpd_poi_nearby_0_2 == true then ncpdPoi = {generation=0,sequence=0,opened=false} end
   journalBaseline = { ACTIVE_OBJECTIVE = true, ACTIVE_QUEST = true }
   journalElapsed = JOURNAL_RENEW_SECONDS
   targetBaselinePending = true
@@ -515,6 +557,7 @@ end
 -- ambiguous and the current wire cannot express it, retire the TCP epoch.
 -- Consumers must revoke/expire facts on these boundaries, not infer absence.
 local function revokeWorldContext(reason, terminal, transportBoundary)
+  if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
   if worldClock and connected then worldClock:invalidate(reason == "loading" and "loading"
     or reason == "session_boundary" and "session_boundary" or "read_error") end
   if not worldContextOffered then return end
@@ -684,6 +727,7 @@ local function registerMenuObservers()
     end
     if enteringLoading then
       if worldClock and connected then worldClock:invalidate("loading") end
+      if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
       journalLoadingRecoveryAllowed = false
       suspendNativeCandidate25("LOADING")
     end
@@ -705,6 +749,7 @@ local function registerInventoryLifecycleObservers()
   -- starts. Game.GetPlayer() can already expose a frontend puppet before that,
   -- whose TransactionSystem list is not the loaded save inventory.
   Observe("QuestTrackerGameController", "OnInitialize", function()
+    if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
     -- An unannounced tracker restart is an ambiguous world boundary.
     if config and config.inventory_current_0_1 == true and connected and inventoryCurrent.gameplay then
       requestSocketReset()
@@ -757,6 +802,7 @@ local function registerInventoryLifecycleObservers()
       requestSocketReset()
     end
     if worldClock and connected then worldClock:invalidate("session_boundary") end
+    if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
     loadingRecoveryTracker = false
     loadingRecoverySamples = 0
     lastValues["MENU_STATE"] = nil
@@ -1941,6 +1987,125 @@ local function observeTargetedEntity(player)
   if liveTarget and sent and materialize then targetRenewElapsed = 0.0 end
 end
 
+-- One bounded World array at most every four eligible update-time seconds.
+-- CPU guard is best-effort: a native GetMappins call cannot be preempted.
+local function observeNcpdNearby(isMenu)
+  if isMenu ~= false then ncpdBoundary("MENU"); return end
+  if not connected or not gameSessionReady or socketResetPending then return end
+  if ncpdPoi.last_at and ackClock - ncpdPoi.last_at < 4.0 then return end
+  ncpdPoi.last_at = ackClock
+  if not ncpdPoi.opened then
+    if ncpdPoi.generation >= 2147483647 then requestSocketReset(); return end
+    ncpdPoi.generation = ncpdPoi.generation + 1
+    ncpdPoi.opened = true
+    ncpdPoi.last_reason = nil
+  end
+  local observedAt = sourceTimestampUtc()
+  local function unavailable(reason)
+    if ncpdPoi.last_reason == reason then return end
+    ncpdPoi.last_reason = reason
+    ncpdOffer({availability="UNAVAILABLE",reason=reason},observedAt)
+  end
+  local started = os.clock()
+  local function overBudget() return os.clock() - started > 0.005 end
+  local function hash(value)
+    local n = tonumber(value)
+    if not n or n ~= math.floor(n) or n < -2147483648 or n > 4294967295 or n == 0 then return nil end
+    local u = n < 0 and n + 4294967296 or n
+    return tostring(u > 2147483647 and u - 4294967296 or u),u
+  end
+  local function label(value, family)
+    if value == nil then return nil end
+    local s = tostring(value)
+    if #s > 128 then return nil end
+    return s:match("^"..family.."%s*:%s*([%w_]+)%s*%(%d+%)$")
+      or s:match("^"..family.."%s*:%s*([%w_]+)$")
+      or s:match("^([%w_]+)$")
+  end
+  local variants = {GangWatchVariant=true,HiddenStashVariant=true,OutpostVariant=true}
+  local function read()
+    local system = Game.GetMappinSystem()
+    if system == nil then return nil,"READ_FAILED" end
+    local first,second = system:GetMappins(gamemappinsMappinTargetType.World)
+    local rows = first
+    if first == true or (first == nil and type(second) == "table") then rows = second end
+    if type(rows) ~= "table" then return nil,"READ_FAILED" end
+    local expected = #rows
+    if expected > 512 then return nil,"ENTRY_LIMIT" end
+    if overBudget() then return nil,"TIME_BUDGET" end
+    local seen,count = {},0
+    local best,secondBest
+    local candidates = 0
+    for index,m in pairs(rows) do
+      if type(index) ~= "number" or index ~= math.floor(index) or index < 1 or index > expected or count >= 512 then
+        return nil,"PARTIAL"
+      end
+      count = count + 1
+      if overBudget() then return nil,"TIME_BUDGET" end
+      local variant = label(m:GetVariant(),"gamedataMappinVariant")
+      if not variant then return nil,"PARTIAL" end
+      if variants[variant] then
+        local distance = m:GetDistanceToPlayer()
+        if type(distance) ~= "number" or distance ~= distance or distance < 0 or distance == math.huge then
+          return nil,"PARTIAL"
+        end
+        if distance <= 115 then
+          local phase = label(m:GetPhase(),"gamedataMappinPhase")
+          if phase ~= "DiscoveredPhase" and phase ~= "DefaultPhase" and phase ~= "UndiscoveredPhase" and phase ~= "CompletedPhase" then
+            return nil,"PARTIAL"
+          end
+          -- Do not disclose undiscovered markers or infer terminal from CompletedPhase.
+          if phase == "DiscoveredPhase" then
+            local poi,u = hash(m:GetJournalPathHash())
+            if not poi then return nil,"IDENTITY_UNRESOLVED" end
+            local ok,rootValue = pcall(function() return m:GetJournalQuestPathHash() end)
+            local root = ok and hash(rootValue) or nil
+            local rootStatus = root and "REFERENCED" or (ok and tonumber(rootValue) == 0 and "ABSENT" or "UNAVAILABLE")
+            local prior = seen[poi]
+            if prior then
+              if prior.variant ~= variant or prior.quest_hash ~= root or prior.quest_root_status ~= rootStatus
+                  or prior.distance_m ~= distance then return nil,"AMBIGUOUS" end
+            else
+              candidates = candidates + 1
+              if candidates > 8 then return nil,"AMBIGUOUS" end
+              local p = {availability="NEARBY",poi_hash=poi,quest_hash=root,quest_root_status=rootStatus,
+                variant=variant,native_mappin_phase=phase,distance_m=distance,
+                sample_kind="nearby",mappin_phase_fresh=true,journal_root_verified=false}
+              seen[poi] = p
+              if not best or distance < best.payload.distance_m then
+                secondBest=best;best={payload=p,unsigned=u}
+              elseif not secondBest or distance < secondBest.payload.distance_m then
+                secondBest={payload=p,unsigned=u}
+              end
+            end
+          end
+        end
+      end
+    end
+    if count ~= expected then return nil,"PARTIAL" end
+    if not best then return nil,"NO_ELIGIBLE_MARKER" end
+    if secondBest and secondBest.payload.distance_m - best.payload.distance_m < 35 then return nil,"AMBIGUOUS" end
+    if overBudget() then return nil,"TIME_BUDGET" end
+    -- Resolve only the chosen exact POI entry, never a parent guessed as root.
+    -- Hash-only identity is still a marker witness, not a catalogue match.
+    local ok,id = pcall(function()
+      local j = Game.GetJournalManager()
+      local entry = j:GetEntry(best.unsigned)
+      if not entry or hash(j:GetEntryHash(entry)) ~= best.payload.poi_hash then return nil end
+      local v = entry:GetId()
+      if type(v) == "string" and #v <= 128 and v:match("^[A-Za-z0-9_%-]+$") then return v end
+    end)
+    if ok and id then best.payload.poi_id=id end
+    if overBudget() then return nil,"TIME_BUDGET" end
+    best.payload.distance_m = math.floor(best.payload.distance_m*10+0.5)/10
+    return best.payload
+  end
+  local ok,p,reason = pcall(read)
+  if not ok or not p then unavailable(ok and reason or "READ_FAILED"); return end
+  ncpdPoi.last_reason = nil
+  ncpdOffer(p,observedAt)
+end
+
 local function pollTelemetry(candidateDelta)
   local menuObservedAt = config.source_utc_fractional_0_1 == true and sourceTimestampUtc() or nil
   local playerOk, player = pcall(function() return Game.GetPlayer() end)
@@ -2012,6 +2177,7 @@ local function pollTelemetry(candidateDelta)
   observeVehicle(player)
   observeDistrict()
   observeTargetedEntity(player)
+  if config.ncpd_poi_nearby_0_2 == true then observeNcpdNearby(isMenu) end
   if config.inventory_current_0_1 == true then
     observeInventoryCurrent(player,isMenu)
   else

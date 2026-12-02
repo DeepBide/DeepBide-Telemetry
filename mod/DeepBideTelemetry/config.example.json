@@ -8,6 +8,7 @@
   "inventory_delta_poll_seconds": 2.0,
   "journal_verification_0_1": false,
   "native_budget_fence_0_1": false,
+  "ncpd_poi_nearby_0_2": false,
   "native_candidate_25": false,
   "native_candidate_profile": "baseline",
   "poll_interval_seconds": 0.5,
