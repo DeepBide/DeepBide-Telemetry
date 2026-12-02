@@ -3,7 +3,8 @@
 **v1.3.0 development candidate · NOT RELEASED · MIT · Windows x64**
 
 Historical v1.2.0 qualification prepared on 28 November 2026. The new
-1.3.0 inventory extension is offline-qualified only; no physical claim. See [RELEASE.md](RELEASE.md)
+1.3.0 inventory parent has scoped physical transport evidence; this further
+NCPD nearby-only delta is offline-qualified only. See [RELEASE.md](RELEASE.md)
 for the cumulative changes and exact evidence scope; publication status is
 shown on the official GitHub Releases page.
 
@@ -99,6 +100,15 @@ the active configuration). To uninstall, close the game and launcher,
 stop only your own receiver, remove only the DeepBideTelemetry directory,
 and restore your prior backups if needed. Remove RedSocket separately only
 if no other installed mod needs it, following its own instructions.
+
+### Optional nearby NCPD marker (1.3.0 candidate)
+
+Enable `ncpd_poi_nearby_0_2=true` only with the expanded current-context
+profile and a reviewed compatible consumer (`--ncpd-nearby` in the reference
+example). A nonzero discovered POI identity is independent of an optional
+quest root. At most one bounded World marker array every four seconds; no
+Map fallback, no extra service. NEARBY is not CURRENT or completed.
+See PROTOCOL.md for limits and expiry. Default false. New delta offline only.
 
 ### Optional acknowledged inventory renewal (1.3.0 candidate)
 

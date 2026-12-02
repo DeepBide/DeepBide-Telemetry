@@ -6,6 +6,11 @@ separately installed dependencies and exact RedSocket 0.5.2 build
 listed in README.md. The new candidate delta is offline-only; do not
 install into an existing qualified trial without separate approval.
 
+For NCPD development keep the new flag false unless the consumer is
+explicitly compatible with the nearby-only 0.2 contract (`--ncpd-nearby`
+in the reference example). It cannot assert current engagement or terminal
+state. Do not mix with the old private 0.1 root/last-chance diagnostic.
+
 ## Installation and upgrade from 1.0.0
 
 1. Close Cyberpunk and its launcher. Back up the existing mod directory,
@@ -55,6 +60,7 @@ settings. All optional features remain off by default.
 | native_budget_fence_0_1 | false | Requires expanded + renewal + 0.5 s poll |
 | world_time_0_1 | false | Requires enabled producer + schema 0.03 + 0.5 s poll; nominal 1 s clock sampling |
 | source_utc_fractional_0_1 | false | Requires enabled producer + schema 0.03; canonical fractional source UTC before critical reads |
+| ncpd_poi_nearby_0_2 | false | Offline nearby-only candidate; expanded/context renewal, nominal 4 s World scan; reviewed receiver required |
 | inventory_current_0_1 | false | Optional acknowledged inventory chain; existing 0.5/2 s polls; nominal 10 s unchanged witness |
 | journal_verification_0_1 | false | Existing optional Journal verification contract |
 | target_live_contract_0_1 | false | Existing optional live-target contract; target_renewal_seconds=1.0 in earlier tested configuration |

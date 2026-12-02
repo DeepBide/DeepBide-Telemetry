@@ -10,6 +10,7 @@ from collections import Counter, deque
 from datetime import datetime
 import json
 import math
+import re
 import socket
 import time
 import uuid
@@ -22,12 +23,19 @@ KINDS = frozenset({
     "ACTIVE_QUEST", "ACTIVE_OBJECTIVE", "JOURNAL_UNAVAILABLE",
     "CURRENT_WEAPON", "VEHICLE_STATE", "CURRENT_DISTRICT", "TARGETED_ENTITY",
     "INVENTORY_SNAPSHOT", "INVENTORY_DELTA", "INVENTORY_UNCHANGED", "INVENTORY_UNAVAILABLE", "WORLD_TIME",
+    "NCPD_PARALLEL_NATIVE_STATE",
 })
 
 
 INVENTORY_KINDS = frozenset({"INVENTORY_SNAPSHOT", "INVENTORY_DELTA", "INVENTORY_UNCHANGED", "INVENTORY_UNAVAILABLE"})
 INVENTORY_TTL = 30.0
 CHAIN_CAP = 2147483647
+NCPD_KIND = "NCPD_PARALLEL_NATIVE_STATE"
+NCPD_TTL = 6.0
+NCPD_VARIANTS = frozenset({"GangWatchVariant","HiddenStashVariant","OutpostVariant"})
+NCPD_BOUNDARIES = frozenset({"MENU","WORLD_BOUNDARY"})
+NCPD_NEGATIVES = NCPD_BOUNDARIES | {"READ_FAILED","ENTRY_LIMIT","TIME_BUDGET","PARTIAL",
+                                    "IDENTITY_UNRESOLVED","AMBIGUOUS","NO_ELIGIBLE_MARKER"}
 
 
 class ProtocolError(ValueError):
@@ -70,6 +78,45 @@ def timestamp(v):
         return canonical == v
     except (ValueError, TypeError):
         return False
+
+
+def signed_hash(value):
+    # Same nonzero signed Int32 representation as the previous diagnostic.
+    return (isinstance(value,str) and len(value)<=11 and
+            re.fullmatch(r"-?[1-9][0-9]*",value) is not None
+            and -2147483648 <= int(value) <= 2147483647)
+
+
+def ncpd_payload(p, prov):
+    """Versioned nearby-only candidate, deliberately not the old root/terminal shape."""
+    require(isinstance(p,dict) and p.get("contract_version")=="0.2"
+            and integer(p.get("generation"),1,CHAIN_CAP)
+            and integer(p.get("sample_seq"),1,CHAIN_CAP))
+    require(prov.get("ncpd_parallel_candidate")=={
+        "version":"0.2","generation":p["generation"],"game_version":"2.5",
+        "terminal_mapping":"NONE","product_admission":"DIAGNOSTIC_ONLY"}
+        and "game_version_attestation" not in prov)
+    base={"contract_version","generation","sample_seq","availability"}
+    if p.get("availability")=="UNAVAILABLE":
+        require(set(p)==base|{"reason"} and p.get("reason") in NCPD_NEGATIVES)
+        return False
+    mandatory=base|{"poi_hash","quest_root_status","variant","native_mappin_phase","distance_m",
+                    "sample_kind","mappin_phase_fresh","journal_root_verified"}
+    require(p.get("availability")=="NEARBY" and mandatory<=set(p)
+            and set(p)<=mandatory|{"quest_hash","poi_id"}
+            and signed_hash(p["poi_hash"]) and p.get("variant") in NCPD_VARIANTS
+            and p.get("native_mappin_phase")=="DiscoveredPhase"
+            and number(p.get("distance_m")) and 0<=p["distance_m"]<=115
+            and p.get("sample_kind")=="nearby" and p.get("mappin_phase_fresh") is True
+            and p.get("journal_root_verified") is False
+            and p.get("quest_root_status") in {"ABSENT","UNAVAILABLE","REFERENCED"})
+    if p["quest_root_status"]=="REFERENCED":
+        require(signed_hash(p.get("quest_hash")))
+    else:
+        require("quest_hash" not in p)
+    if "poi_id" in p:
+        require(isinstance(p["poi_id"],str) and re.fullmatch(r"[A-Za-z0-9_-]{1,128}",p["poi_id"]))
+    return True
 
 
 def point(p):
@@ -196,7 +243,7 @@ def world_time(p, previous_seq):
 class Window:
     """One transport connection, one producer UUID, independently expiring facts."""
 
-    def __init__(self, ttl=10.0, clock=time.monotonic, *, inventory_current=False, utc_clock=time.time):
+    def __init__(self, ttl=10.0, clock=time.monotonic, *, inventory_current=False, ncpd_nearby=False, utc_clock=time.time):
         require(number(ttl) and 0 < ttl <= 300)
         self.ttl, self.clock = ttl, clock
         self.session = None
@@ -206,6 +253,11 @@ class Window:
         self.inventory_at = None
         require(type(inventory_current) is bool)
         self.inventory_current = inventory_current
+        require(type(ncpd_nearby) is bool)
+        self.ncpd_nearby = ncpd_nearby
+        self.ncpd_generation = self.ncpd_seq = 0
+        self.ncpd_boundary = True
+        self.ncpd_source_at = self.ncpd_menu_source_at = None
         self.utc_clock = utc_clock
         self.inventory_meta = None
         self.inventory_last_id = None
@@ -220,6 +272,7 @@ class Window:
         self.accepted = 0
 
     def revoke_world(self):
+        self.ncpd_boundary = True
         self.facts = {k: v for k, v in self.facts.items() if k == "MENU_STATE"}
         self.inventory = self.inventory_at = None
 
@@ -231,9 +284,21 @@ class Window:
         self.menu_gameplay = False
         self.world_time_previous = None
 
+    def _ncpd_menu_current(self, now):
+        menu = self.facts.get("MENU_STATE")
+        return (self.menu_gameplay and self.loading is False and menu is not None
+                and self.ncpd_menu_source_at is not None
+                and 0 <= now-menu[0] < 2.0
+                and 0 <= self.utc_clock()-self.ncpd_menu_source_at < 2.0)
+
     def expire(self):
         now = self.clock()
         self.facts = {k: v for k, v in self.facts.items() if now - v[0] < (min(self.ttl, 2.0) if k == "WORLD_TIME" else self.ttl)}
+        ncpd = self.facts.get(NCPD_KIND)
+        if ncpd is not None and (not self._ncpd_menu_current(now)
+                or not 0 <= now-ncpd[0] < min(self.ttl,NCPD_TTL)
+                or not 0 <= self.utc_clock()-self.ncpd_source_at < NCPD_TTL):
+            self.facts.pop(NCPD_KIND,None)
         if self.inventory_at is not None:
             ttl = INVENTORY_TTL if self.inventory_meta is not None else self.ttl
             expired = now - self.inventory_at >= ttl or now < self.inventory_at
@@ -316,6 +381,30 @@ class Window:
         return {"version":"0.1","generation":m["generation"],"sequence":m["sequence"],
                 "revision":m["revision"]}
 
+    def _ncpd_nearby(self, f, now):
+        p=f["payload"]
+        observed=ncpd_payload(p,f["provenance"])
+        require(self.ncpd_nearby and p["sample_seq"]==self.ncpd_seq+1)
+        boundary=not observed and p.get("reason") in NCPD_BOUNDARIES
+        if boundary:
+            require(self.ncpd_generation>0 and p["generation"]==self.ncpd_generation)
+            self.ncpd_boundary=True
+        else:
+            require(self.menu_gameplay and self.loading is False
+                    and p["generation"]==self.ncpd_generation+int(self.ncpd_boundary))
+            self.ncpd_boundary=False
+        if observed:
+            source=datetime.fromisoformat(f["timestamp"].replace("Z","+00:00")).timestamp()
+            require(self._ncpd_menu_current(now)
+                    and 0<=self.utc_clock()-source<NCPD_TTL
+                    and (self.ncpd_source_at is None or source>=self.ncpd_source_at))
+            self.ncpd_source_at=source
+            self.facts[NCPD_KIND]=(now,p)
+        else:
+            self.facts.pop(NCPD_KIND,None)
+        self.ncpd_generation=p["generation"]
+        self.ncpd_seq=p["sample_seq"]
+
     def accept(self, frame):
         self.expire()
         try:
@@ -348,6 +437,7 @@ class Window:
                 and isinstance(p, dict))
         ack = None
         tagged = "inventory_current_contract" in prov
+        require("ncpd_parallel_candidate" not in prov or kind==NCPD_KIND)
         require(not tagged or kind in INVENTORY_KINDS)
         if kind in INVENTORY_KINDS:
             require(tagged == self.inventory_current and (tagged or kind in {"INVENTORY_SNAPSHOT","INVENTORY_DELTA"}))
@@ -360,6 +450,11 @@ class Window:
                     and (p["normalized_category"] == "loading") == p["is_loading"])
             self.loading = p["is_loading"]
             self.menu_gameplay = not p["is_menu"] and not p["is_loading"] and p["normalized_category"] == "gameplay"
+            if self.ncpd_nearby:
+                self.ncpd_menu_source_at=datetime.fromisoformat(f["timestamp"].replace("Z","+00:00")).timestamp()
+                if not self.menu_gameplay:
+                    self.ncpd_boundary=True
+                    self.facts.pop(NCPD_KIND,None)
             if not self.menu_gameplay:
                 self.facts.pop("WORLD_TIME", None)
                 if self.inventory_meta is not None:
@@ -367,6 +462,8 @@ class Window:
             if self.loading:
                 self.world_time_previous = None
                 self.revoke_world()
+        elif kind == NCPD_KIND:
+            self._ncpd_nearby(f,now)
         elif kind == "WORLD_TIME":
             observed = world_time(p,self.world_time_seq)
             if observed:
@@ -388,6 +485,9 @@ class Window:
                     and integer(p.get("generation")) and type(p.get("terminal")) is bool)
             self.facts.pop("ACTIVE_QUEST", None)
             self.facts.pop("ACTIVE_OBJECTIVE", None)
+            if p["reason"] in {"loading","session_boundary"}:
+                self.facts.pop(NCPD_KIND,None)
+                self.ncpd_boundary=True
         elif kind in INVENTORY_KINDS and tagged:
             ack = self._inventory_current(f, now)
         else:
@@ -431,7 +531,7 @@ class Window:
                 self.inventory = delta(p, self.inventory)
                 self.inventory_at = now if self.inventory is not None else None
         # Never turn an invalidation or a partial inventory into a positive fact.
-        if kind not in INVENTORY_KINDS | {"JOURNAL_UNAVAILABLE", "WORLD_TIME"}:
+        if kind not in INVENTORY_KINDS | {"JOURNAL_UNAVAILABLE", "WORLD_TIME", NCPD_KIND}:
             self.facts[kind] = (now, p)
         if len(self.recent) >= 4096:
             self.recent_set.remove(self.recent.popleft())
@@ -492,6 +592,7 @@ def main():
     parser.add_argument("--port", type=int, default=20770)
     parser.add_argument("--ttl", type=float, default=10.0, help="example receive-age expiry, seconds")
     parser.add_argument("--inventory-current", action="store_true", help="admit optional acknowledged inventory chain")
+    parser.add_argument("--ncpd-nearby", action="store_true", help="admit diagnostic nearby-only NCPD v0.2")
     parser.add_argument("--idle-timeout", type=float, default=10.0,
                         help="disconnect idle peer; choose above the configured heartbeat interval")
     args = parser.parse_args()
@@ -506,7 +607,7 @@ def main():
             while True:
                 conn, _ = listener.accept()
                 with conn:
-                    window = Window(args.ttl, inventory_current=args.inventory_current)
+                    window = Window(args.ttl, inventory_current=args.inventory_current, ncpd_nearby=args.ncpd_nearby)
                     serve_connection(conn, window, args.idle_timeout)
                     print("Connection ended; accepted observations:", window.accepted, flush=True)
         except KeyboardInterrupt:
