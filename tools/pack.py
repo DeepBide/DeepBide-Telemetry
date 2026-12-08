@@ -58,10 +58,11 @@ def manifest(files):
     hashes = {n: sha(canonical(raw)) for n, raw in sorted(files.items())}
     runtime = {n: hashes[prefix+n] for n in RUNTIME_NAMES}
     return {"product": "DeepBide-Telemetry", "version": "1.3.0",
-            "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED", "qualification_prepared_date": "2026-12-02", "license": "MIT",
+            "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED", "qualification_prepared_date": "2026-12-08", "license": "MIT",
             "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
             "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-            "qualification": "NCPD_NEARBY_OFFLINE_PASS_SCOPED_INVENTORY_PARENT_PHYSICAL_EVIDENCE_RETAINED",
+            "qualification": "CP251_DECLARATION_AND_CONTRACT_OFFLINE_ONLY_NATIVE_UNVERIFIED",
+            "game_version_profile": {"default":"2.5","explicit_candidates":["2.5","2.51"],"schema":"0.03","native_2_51_qualification":"UNVERIFIED","parent_commit":"73e43525e4bb2f5aea02ed8e1d54ebbfba369e8f"},
             "physical_revision": "PARENT_V1_2_0_ATTEMPT13_AND_AE8443D_INVENTORY_TRANSPORT_ONLY_NEW_RUNTIME_NOT_PHYSICALLY_VERIFIED",
             "physical_producer_commit": "82a5ea5bb9fbb9995f1f8b0a1633e1d421c60b24",
             "physical_runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",

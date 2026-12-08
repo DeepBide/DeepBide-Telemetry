@@ -119,9 +119,21 @@ The example retains a loading boundary until an explicit nonloading menu
 witness and requires a menu witness before world data. It is not an advice
 engine or a complete product admission implementation.
 
+### Incremental game-version profile (unreleased)
+
+The native candidate accepts exactly configured game_version 2.5 or 2.51;
+2.5 remains the example/default. 2.51 is an explicit diagnostic candidate,
+not native ABI attestation. The reference receiver requires --game-version 2.51
+for that connection; default 2.5 rejects it. NCPD provenance game_version
+must equal the envelope and expected connection version. No schema or
+contract version changes, no wildcard, no producer-issued attestation.
+Core must independently verify actual executable, dependency hashes, peer,
+installation/configuration and scoped native compatibility before admission.
+Historical 2.5 physical evidence remains historical; 2.51 is offline only.
+
 ### Opt-in NCPD nearby-only candidate 0.2 (unreleased)
 
-`ncpd_poi_nearby_0_2` defaults false (absence equivalent), requires CP2.5
+`ncpd_poi_nearby_0_2` defaults false (absence equivalent), requires an explicit 2.5/2.51 candidate profile,
 schema 0.03, expanded native profile, context renewal and the existing 0.5 s
 general poll. Enable only with a reviewed compatible consumer. Reuses the
 earlier independent parallel POI diagnostic and its
@@ -169,7 +181,7 @@ Positive example payload (synthetic identity):
   identity remains usable as a marker witness, not a confirmed catalogue
   mapping. No localized names, parent state or native quest terminal.
 - Provenance ncpd_parallel_candidate must equal
-  {version:"0.2",generation:<same>,game_version:"2.5",
+  {version:"0.2",generation:<same>,game_version:<same declared version>,
   terminal_mapping:"NONE",product_admission:"DIAGNOSTIC_ONLY"}.
 - UNAVAILABLE has only contract_version, generation, sample_seq,
   availability and reason. Reasons READ_FAILED, ENTRY_LIMIT, TIME_BUDGET,

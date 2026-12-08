@@ -20,27 +20,27 @@
     "CHANGELOG.md": "88537ae24380e5084924183705b4255f9c501d06e1b78da640dec875b0e4bdb5",
     "INSTALL.md": "4f8474f4f3ddf6f57b6c96e1b40ca6d2ee8a754c24d45813fa026b73297a50ab",
     "LICENSE": "ff6ff85667b3e057a53c6ecc395e77be8df74dc61f1cb14400089afa7f68faa8",
-    "PROTOCOL.md": "39234fb8c3d6c2a3a77195bbf825fcaa63b9bf5e4343bb989b5e7a934f4b2462",
+    "PROTOCOL.md": "51ba7ff5a5b36926db9ef88f979f7b87e32c67bf53045b004d2314449a524c3e",
     "README.md": "080c4856c0405136301e35a547c5dad685c814b937e27b12dd02745bb00dc846",
     "RELEASE.md": "04ad0d5f05dca498b56a238ec44d0ed9401354db065a8f5c5d7d9a7aa1fb8972",
     "THIRD_PARTY.md": "2191708e3ac5ea7792947f77be4a6009f86d3a782b68a216438f883eefe168ed",
     "examples/cet_follow.py": "6efacfb4da896fa9635485c846098cf06dbfae1ab8a62a1d9fbd8803a2d72322",
     "examples/expanded_contract.py": "8b1e76368290180d565b15f7a6b4cc1d6e926bd9cbbb455e0241dddb8d91c9cb",
     "examples/expanded_reader.py": "a8ee7fb8a7583e98b8c38a3a6bd4f1ce265569c1130075c036193b863cee8f95",
-    "examples/receiver.py": "888969117eace54f88bd6c59d1e575fedb3d0c84ce49e873eb023254821590f3",
+    "examples/receiver.py": "f0f7e421e4f6aee778d2eb4c61a5e4f6a451b16267a3eded29309880c2b11ab3",
     "examples/test_cet_follow.py": "dd2b2ebef0e497f71cebaa6bc441be36c22d42b883df0492e9f689f6c9b4cc6a",
     "examples/test_expanded_reader.py": "b20879f8f975f65f0df8ba91630b45308ab9917ec9796ee795d0aa858a5aa6b3",
     "examples/test_inventory_current.py": "39bc0b7e6b9635b1f85c8bd7903385cc8698a695133e1c3628893bf56027097c",
-    "examples/test_ncpd_nearby.py": "4926df23d53131034b1bcbeb06e74098f9dda942e788d7dce3435fb58c410874",
+    "examples/test_ncpd_nearby.py": "a20aa61d18831b285bd5261f2343103feabbab31b3fa6fa6d1bb342444b5bfd2",
     "examples/test_receiver.py": "6a6fad82f11d352a37f77f5f7c60c2c2ba3a77612426cd8320324711cdc9c5cf",
     "examples/test_world_time.py": "a0afda72084cc2f6c43f7695de84ef6ef2810ec2f59e1270326809dece0b62c2",
     "mod/DeepBideTelemetry/config.example.json": "f8ad26dc60c87d32320c8175253bfa68d4f06dbbf5893530dc2512a1bfde3176",
-    "mod/DeepBideTelemetry/init.lua": "b16c9314884ae8b86b825a1ae8360c627bdc714e1c8078f1fe87b24e887eff7c",
+    "mod/DeepBideTelemetry/init.lua": "8c6cbcc36e884dbf421c18eace734681e158b1f8ac87e799221e14138b87e538",
     "mod/DeepBideTelemetry/native_candidate_25.lua": "e7c48371996eac26d8a5353f5b958bc87716e2c90a46f505f4b503648b6aa2f2",
     "mod/DeepBideTelemetry/native_equipment_25.lua": "7c2583fe9bfd6fa6de0b8acdf417ff1106e66eaf786d370f17bf1955b7f51784",
     "mod/DeepBideTelemetry/native_stash_25.lua": "c2fe16d07e1b5a95a52d60391c0ecf1b79cb740147ac224b8fb5fe96a5b46e0e",
     "mod/DeepBideTelemetry/world_time.lua": "b50d73a3bc1293ed98010dad65eb31c29e2b6e6cd6e1e7b30be79ddc28da3973",
-    "tools/pack.py": "11dc2a9f7ead978757ef5ceff05a4c731f72d6dd2394710589f1dc557d1958fa"
+    "tools/pack.py": "c17e4818c826a600877aef2bab2864f3c2e406e523c2bed3b32d145cdaaf1008"
   },
   "fractional_source_utc": {
     "config_key": "source_utc_fractional_0_1",
@@ -50,11 +50,21 @@
     "source": "CET_SQLITE_VFS_UTC"
   },
   "frozen_lua": {
-    "init.lua": "b16c9314884ae8b86b825a1ae8360c627bdc714e1c8078f1fe87b24e887eff7c",
+    "init.lua": "8c6cbcc36e884dbf421c18eace734681e158b1f8ac87e799221e14138b87e538",
     "native_candidate_25.lua": "e7c48371996eac26d8a5353f5b958bc87716e2c90a46f505f4b503648b6aa2f2",
     "native_equipment_25.lua": "7c2583fe9bfd6fa6de0b8acdf417ff1106e66eaf786d370f17bf1955b7f51784",
     "native_stash_25.lua": "c2fe16d07e1b5a95a52d60391c0ecf1b79cb740147ac224b8fb5fe96a5b46e0e",
     "world_time.lua": "b50d73a3bc1293ed98010dad65eb31c29e2b6e6cd6e1e7b30be79ddc28da3973"
+  },
+  "game_version_profile": {
+    "default": "2.5",
+    "explicit_candidates": [
+      "2.5",
+      "2.51"
+    ],
+    "native_2_51_qualification": "UNVERIFIED",
+    "parent_commit": "73e43525e4bb2f5aea02ed8e1d54ebbfba369e8f",
+    "schema": "0.03"
   },
   "inventory_as_tested_parent_commit": "ae8443d9da7932acf27bc273ce47956648fbe343",
   "inventory_as_tested_parent_runtime": "4d8dc19b360bbe5159bffa9b27edb00b2803982e61a9f1ccc52e322a78a711b4",
@@ -95,9 +105,9 @@
   "physical_runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
   "product": "DeepBide-Telemetry",
   "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-  "qualification": "NCPD_NEARBY_OFFLINE_PASS_SCOPED_INVENTORY_PARENT_PHYSICAL_EVIDENCE_RETAINED",
-  "qualification_prepared_date": "2026-12-02",
-  "runtime_tree_sha256": "cda9e40607d8db88260fd9a8119775b095fd202214e5116de24f796707887f69",
+  "qualification": "CP251_DECLARATION_AND_CONTRACT_OFFLINE_ONLY_NATIVE_UNVERIFIED",
+  "qualification_prepared_date": "2026-12-08",
+  "runtime_tree_sha256": "d7e6ab153bb1027636940128e31e697450df2d96d61c6d52ed5707436dc74736",
   "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED",
   "source_format": "UTF8_LF_CANONICAL_LUA",
   "version": "1.3.0",

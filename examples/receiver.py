@@ -87,13 +87,16 @@ def signed_hash(value):
             and -2147483648 <= int(value) <= 2147483647)
 
 
-def ncpd_payload(p, prov):
+CANDIDATE_GAME_VERSIONS = ("2.5", "2.51")
+
+def ncpd_payload(p, prov, game_version="2.5"):
     """Versioned nearby-only candidate, deliberately not the old root/terminal shape."""
+    require(game_version in CANDIDATE_GAME_VERSIONS)
     require(isinstance(p,dict) and p.get("contract_version")=="0.2"
             and integer(p.get("generation"),1,CHAIN_CAP)
             and integer(p.get("sample_seq"),1,CHAIN_CAP))
     require(prov.get("ncpd_parallel_candidate")=={
-        "version":"0.2","generation":p["generation"],"game_version":"2.5",
+        "version":"0.2","generation":p["generation"],"game_version":game_version,
         "terminal_mapping":"NONE","product_admission":"DIAGNOSTIC_ONLY"}
         and "game_version_attestation" not in prov)
     base={"contract_version","generation","sample_seq","availability"}
@@ -243,7 +246,9 @@ def world_time(p, previous_seq):
 class Window:
     """One transport connection, one producer UUID, independently expiring facts."""
 
-    def __init__(self, ttl=10.0, clock=time.monotonic, *, inventory_current=False, ncpd_nearby=False, utc_clock=time.time):
+    def __init__(self, ttl=10.0, clock=time.monotonic, *, inventory_current=False, ncpd_nearby=False, utc_clock=time.time, game_version="2.5"):
+        require(game_version in CANDIDATE_GAME_VERSIONS)
+        self.game_version = game_version
         require(number(ttl) and 0 < ttl <= 300)
         self.ttl, self.clock = ttl, clock
         self.session = None
@@ -383,7 +388,7 @@ class Window:
 
     def _ncpd_nearby(self, f, now):
         p=f["payload"]
-        observed=ncpd_payload(p,f["provenance"])
+        observed=ncpd_payload(p,f["provenance"],self.game_version)
         require(self.ncpd_nearby and p["sample_seq"]==self.ncpd_seq+1)
         boundary=not observed and p.get("reason") in NCPD_BOUNDARIES
         if boundary:
@@ -423,7 +428,7 @@ class Window:
                 "control_type", "schema_version", "session_id", "timestamp"})
             self.session = sid
             return {"status": "heartbeat", "session_id": sid}
-        require(f.get("game_id") == "cyberpunk-2077" and f.get("game_version") == "2.5"
+        require(f.get("game_id") == "cyberpunk-2077" and f.get("game_version") == self.game_version
                 and f.get("source") == "chumpilot.cet"
                 and all(identity(f.get(k)) for k in ("user_id", "run_id", "message_id"))
                 and number(f.get("confidence")) and 0 <= f["confidence"] <= 1)
@@ -590,6 +595,7 @@ def serve_connection(conn, window, idle_timeout=10.0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=20770)
+    parser.add_argument("--game-version", choices=CANDIDATE_GAME_VERSIONS, default="2.5", help="expected declared candidate version, not native attestation")
     parser.add_argument("--ttl", type=float, default=10.0, help="example receive-age expiry, seconds")
     parser.add_argument("--inventory-current", action="store_true", help="admit optional acknowledged inventory chain")
     parser.add_argument("--ncpd-nearby", action="store_true", help="admit diagnostic nearby-only NCPD v0.2")
@@ -607,7 +613,7 @@ def main():
             while True:
                 conn, _ = listener.accept()
                 with conn:
-                    window = Window(args.ttl, inventory_current=args.inventory_current, ncpd_nearby=args.ncpd_nearby)
+                    window = Window(args.ttl, inventory_current=args.inventory_current, ncpd_nearby=args.ncpd_nearby, game_version=args.game_version)
                     serve_connection(conn, window, args.idle_timeout)
                     print("Connection ended; accepted observations:", window.accepted, flush=True)
         except KeyboardInterrupt:

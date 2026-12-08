@@ -138,4 +138,39 @@ class Nearby(unittest.TestCase):
                     else:self.assertEqual(stream.readline(),b"")
             finally:t.join(4)
             self.assertFalse(t.is_alive())
+
+class IncrementalVersion(unittest.TestCase):
+    def window(self, version='2.51'):
+        return Window(ncpd_nearby=True, game_version=version, clock=lambda:0, utc_clock=lambda:BASE)
+
+    def gameplay(self, w, version='2.51'):
+        f=menu(1); f['timestamp']=stamp(0); f['game_version']=version
+        return w.accept(f)
+
+    def witness(self, version='2.51', provenance_version='2.51'):
+        f=marker(); f['game_version']=version
+        f['provenance']['ncpd_parallel_candidate']['game_version']=provenance_version
+        return f
+
+    def test_explicit_251_nearby_and_revocation(self):
+        w=self.window(); self.gameplay(w)
+        self.assertEqual(w.accept(self.witness())['status'],'accepted')
+        self.assertIn(NCPD_KIND,w.summary()['current_fact_types'])
+        f=neg(); f['game_version']='2.51'; f['provenance']['ncpd_parallel_candidate']['game_version']='2.51'
+        w.accept(f); self.assertNotIn(NCPD_KIND,w.summary()['current_fact_types'])
+
+    def test_default_and_mixed_version_rejected(self):
+        w=Window(); f=menu(1); f['game_version']='2.51'
+        with self.assertRaises(ProtocolError): w.accept(f)
+        w=self.window(); self.gameplay(w)
+        with self.assertRaises(ProtocolError): w.accept(self.witness('2.5','2.5'))
+
+    def test_wrong_provenance_and_unknown_version_rejected(self):
+        for version in ('2.52','2.x','2.510',2.51):
+            with self.assertRaises(ProtocolError): self.window(version)
+        w=self.window(); self.gameplay(w)
+        with self.assertRaises(ProtocolError): w.accept(self.witness(provenance_version='2.5'))
+        w=self.window(); self.gameplay(w)
+        f=self.witness(); f['provenance']['game_version_attestation']=True
+        with self.assertRaises(ProtocolError): w.accept(f)
 if __name__=="__main__":unittest.main()

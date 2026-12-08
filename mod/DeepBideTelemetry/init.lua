@@ -98,6 +98,11 @@ local function reportOnce(key, message)
   end
 end
 
+-- Explicit candidate versions; configured version is a declaration, not ABI attestation.
+local function supportedCandidateVersion(version)
+  return version == "2.5" or version == "2.51"
+end
+
 local function loadConfig()
   local handle, openError = io.open(CONFIG_PATH, "r")
   if handle == nil then
@@ -130,7 +135,7 @@ local function loadConfig()
       return type(value) == "string" and value == value:lower()
         and value:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") ~= nil
     end
-    if decoded.game_id ~= "cyberpunk-2077" or decoded.game_version ~= "2.5" or decoded.schema_version ~= "0.03" then
+    if decoded.game_id ~= "cyberpunk-2077" or not supportedCandidateVersion(decoded.game_version) or decoded.schema_version ~= "0.03" then
       error("unsupported game/schema configuration")
     end
     for _, key in ipairs({"user_id", "run_id"}) do
@@ -278,7 +283,7 @@ end
 
 -- Explicitly opt-in, diagnostic candidate output; never admitted on Core's live wire.
 local function initializeNativeCandidate25()
-  if config.game_version ~= "2.5" or config.native_candidate_25 ~= true then return end
+  if not supportedCandidateVersion(config.game_version) or config.native_candidate_25 ~= true then return end
   if config.native_candidate_profile == "baseline" then return end
   local ok, result = pcall(function()
     local candidate = require("native_candidate_25")
@@ -379,7 +384,7 @@ local function sendObservation(observationType, payload, method, deduplicate, st
   }
   if observationType == "NCPD_PARALLEL_NATIVE_STATE" then
     envelope.provenance.ncpd_parallel_candidate = {
-      version="0.2",generation=payload.generation,game_version="2.5",
+      version="0.2",generation=payload.generation,game_version=config.game_version,
       terminal_mapping="NONE",product_admission="DIAGNOSTIC_ONLY"
     }
   end
@@ -2391,7 +2396,7 @@ registerForEvent("onInit", function()
     config = loadConfig()
     -- Generated lab candidate is inert unless explicitly enabled for CP2.5.
     if config.native_candidate_25 ~= true then return end
-    if config.game_version ~= "2.5" or config.schema_version ~= "0.03" then error("CP25_CANDIDATE_PROFILE_INVALID") end
+    if not supportedCandidateVersion(config.game_version) or config.schema_version ~= "0.03" then error("CP25_CANDIDATE_PROFILE_INVALID") end
     if config.native_candidate_profile ~= nil and config.native_candidate_profile ~= "baseline" and config.native_candidate_profile ~= "expanded" then error("CP25_CANDIDATE_PROFILE_INVALID") end
     sessionId = newUuid()
     redSocketApi = GetMod("RedSocket")
