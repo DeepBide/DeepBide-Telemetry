@@ -1,19 +1,19 @@
-# DeepBide-Telemetry 1.3.0 — development candidate notes
+# DeepBide-Telemetry 1.3.0-rc.1 — experimental prerelease notes
 
 New opt-in acknowledged inventory renewal/unavailability; initial/recovery
 full snapshot, existing delta, compact unchanged receipt and bounded
 atomic chain. Default off, same native poll and no periodic full snapshot.
 The acknowledged inventory parent has scoped physical transport evidence
 (25/25 reconciled inventory operations on 30 November 2026). The new
-nearby-only NCPD 0.2 delta is offline-only; no new physical qualification.
+nearby-only NCPD 0.2 delta has scoped native receipt on 2.51, not independent positive nearby qualification.
 It reuses the historical independently identified POI with root zero;
 no current activity or terminal inference. Default false, no additional
-service, dependency, save access or broad Journal enumeration. No release. The following 1.2.0 notes are historical retained
+service, dependency, save access or broad Journal enumeration. The following 1.2.0 notes are historical retained
 evidence for that exact parent, not certification of this candidate.
 
-## CP2.51 dependency review (11 December 2026)
+## CP2.51 native qualification (12 December 2026)
 
-Cumulative 1.3.0 candidate retains the exact 8f693799 runtime and all contracts. Manifest now pins a separate CP2.51 experimental pairing (RedSocket 0.5.3-rc.1, CET 1.39.0, RED4ext f4e4ea7). Wrapper API unchanged; no native attestation. Historical 2.5 evidence retained, no release or deployment. TweakDB host maintenance is a separate internal component, not bundled.
+Cumulative 1.3.0 candidate retains the exact 8f693799 runtime and all contracts. Manifest now pins a separate CP2.51 experimental pairing (RedSocket 0.5.3-rc.1, CET 1.39.0, RED4ext f4e4ea7). Wrapper API unchanged. Exact GOG 2.51 session: 2,030 accepted observations, 165 heartbeats, 28 inventory ACK (4 snapshots, 13 deltas, 11 unchanged), 8 NCPD contract frames, no recorded frame rejection, normal plugin cleanup and unload. Positive NCPD proximity, participation and completion not independently verified. Two other socket connection warnings while a second receiver was absent, exact attribution unrecorded. No FPS/soak or full application qualification. Historical 2.5 evidence retained. No private data or host cache bundled.
 
 ## Retained v1.2.0 release notes
 

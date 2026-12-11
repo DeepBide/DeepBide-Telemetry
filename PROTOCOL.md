@@ -1,6 +1,6 @@
 # DeepBide-Telemetry wire guide
 
-Version 1.3.0 development candidate for Cyberpunk 2077 2.5. The game producer
+Version 1.3.0-rc.1 experimental prerelease for Cyberpunk 2077 2.51. The game producer
 does not depend on a particular consumer, assistant, database or HUD. No game
 version, dependency binary or producer identity is authenticated by this
 protocol alone. The example is for a local developer, not an approved deployment.
@@ -119,7 +119,7 @@ The example retains a loading boundary until an explicit nonloading menu
 witness and requires a menu witness before world data. It is not an advice
 engine or a complete product admission implementation.
 
-### Incremental game-version profile (unreleased)
+### Incremental game-version profile (experimental prerelease)
 
 The native candidate accepts exactly configured game_version 2.5 or 2.51;
 2.5 remains the example/default. 2.51 is an explicit diagnostic candidate,
@@ -129,9 +129,9 @@ must equal the envelope and expected connection version. No schema or
 contract version changes, no wildcard, no producer-issued attestation.
 Core must independently verify actual executable, dependency hashes, peer,
 installation/configuration and scoped native compatibility before admission.
-Historical 2.5 physical evidence remains historical; 2.51 is offline only.
+Historical 2.5 physical evidence remains historical; 2.51 has scoped native startup, gameplay transport and shutdown evidence.
 
-### Opt-in NCPD nearby-only candidate 0.2 (unreleased)
+### Opt-in NCPD nearby-only candidate 0.2 (experimental prerelease)
 
 `ncpd_poi_nearby_0_2` defaults false (absence equivalent), requires an explicit 2.5/2.51 candidate profile,
 schema 0.03, expanded native profile, context renewal and the existing 0.5 s
@@ -212,7 +212,7 @@ Positive example payload (synthetic identity):
 Earlier physical CP2.5 evidence established an independent discovered
 POI hash with root zero, but not a successful transport of this contract.
 Prior deferred save-backed completion is distinct and unchanged. This
-new bounded producer/consumer delta is validated offline only. A
+new bounded producer/consumer delta has scoped native receipt on 2.51, not independent positive nearby qualification. A
 source-derived quest tracker presentation seam needs a focused exact
 identity/visibility/active-objective qualification before it can establish
 even presented activity; manual tracking alone is not engagement.

@@ -1,10 +1,10 @@
 # DeepBide-Telemetry for Cyberpunk 2077
 
-**v1.3.0 development candidate · NOT RELEASED · MIT · Windows x64**
+**v1.3.0-rc.1 experimental prerelease · MIT · Windows x64**
 
 Historical v1.2.0 qualification prepared on 28 November 2026. The new
 1.3.0 inventory parent has scoped physical transport evidence; this further
-NCPD nearby-only delta is offline-qualified only. See [RELEASE.md](RELEASE.md)
+NCPD nearby-only delta has scoped native contract receipt on 2.51; positive nearby semantics were not recorded. See [RELEASE.md](RELEASE.md)
 for the cumulative changes and exact evidence scope; publication status is
 shown on the official GitHub Releases page.
 
@@ -36,9 +36,9 @@ availability and freshness rules. Optional world time, fractional source UTC,
 BASE recovery provenance and the rotation-aware source-only reader are included.
 This mod does not play the game, write saves, give advice or display a HUD.
 
-## CP2.51 local experimental pairing (11 December 2026)
+## CP2.51 experimental pairing (12 December 2026)
 
-Use the explicit 2.51 diagnostic profile only with the separately prepared DeepBide-RedSocket 0.5.3-rc.1 candidate, CET 1.39.0 and RED4ext f4e4ea7 GitHub Actions artifact. Exact hashes are in dependency_profiles["2.51"] of the manifest. The CET wrapper API remains 0.5.2-rc.3 because its code and contract are unchanged; this is not the native DLL version or an attestation. Do not mix the 2.5 DLL or infer physical compatibility. No new native evidence, installation or release is claimed. The following table and legacy dependency fields refer to the 2.5 parent only.
+Use the explicit 2.51 diagnostic profile only with the separately prepared DeepBide-RedSocket 0.5.3-rc.1 candidate, CET 1.39.0 and RED4ext f4e4ea7 GitHub Actions artifact. Exact hashes are in dependency_profiles["2.51"] of the manifest. The CET wrapper API remains 0.5.2-rc.3 because its code and contract are unchanged; this is not the native DLL version or an attestation. Do not mix the 2.5 DLL. One scoped native 2.51 session validated startup, transport and shutdown. The following table and legacy dependency fields refer to the 2.5 parent only.
 
 ## Requirements — exact tested historical combination (2.5)
 
@@ -74,13 +74,13 @@ A matching wrapper version string is not proof of DLL identity.
    separate source archive, not in the installable mod ZIP.
 3. Choose an unused IPv4 loopback port (default 20770). Extract the source
    ZIP and start the included local example from its root:
-   `python examples/receiver.py --port 20770`.
+   `python examples/receiver.py --port 20770 --game-version 2.51`.
    It listens on 127.0.0.1 only, accepts a single connection at a time, keeps
    temporary state in memory and prints aggregate counts when a connection
    ends. Stop it with Ctrl+C. If the port is in use, use another port and set
    the same value in the configuration; never stop an unrelated service.
 4. In the installed mod directory, copy config.example.json to config.json.
-   The template is disabled by default. Replace both UUID placeholders with
+   Set game_version to "2.51" for this pairing (the template defaults to 2.5). The template is disabled by default. Replace both UUID placeholders with
    valid canonical lowercase UUIDs; choose a persistent local user label and
    a logical run label (PowerShell: `[guid]::NewGuid().ToString()`, twice).
    These are local correlation IDs, not credentials. Keep host 127.0.0.1,
@@ -112,7 +112,7 @@ profile and a reviewed compatible consumer (`--ncpd-nearby` in the reference
 example). A nonzero discovered POI identity is independent of an optional
 quest root. At most one bounded World marker array every four seconds; no
 Map fallback, no extra service. NEARBY is not CURRENT or completed.
-See PROTOCOL.md for limits and expiry. Default false. New delta offline only.
+See PROTOCOL.md for limits and expiry. Default false. Native contract receipt verified; positive nearby semantics not independently observed.
 
 ### Optional acknowledged inventory renewal (1.3.0 candidate)
 
@@ -124,7 +124,7 @@ unchanged. No additional native list read, full-state hash or periodic full
 snapshot. Invalid reads revoke the scope, not imply missing possessions.
 The new reference receiver supports `--inventory-current`; older consumers
 must keep the flag false. See PROTOCOL.md for chain and expiry details.
-This is a new offline candidate, not a new physical/FPS qualification.
+The 2.51 trial validated 28 inventory acknowledgements; no new FPS or endurance qualification.
 
 ### Opt-in current-context renewal (1.2.0)
 

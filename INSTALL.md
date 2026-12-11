@@ -1,10 +1,9 @@
-# Install, upgrade and remove DeepBide-Telemetry 1.3.0 candidate
+# Install, upgrade and remove DeepBide-Telemetry 1.3.0-rc.1 experimental prerelease
 
 The v1.2.0 parent is qualified within its documented scope for Cyberpunk 2077 2.5,
 Windows x64 (game executable file version 3.0.88.46235), with the
 separately installed dependencies and exact RedSocket 0.5.2 build
-listed in README.md. The new candidate delta is offline-only; do not
-install into an existing qualified trial without separate approval.
+listed in README.md. The 2.51 experimental pairing is validated for scoped native startup, gameplay transport and shutdown; see RELEASE.md.
 
 For NCPD development keep the new flag false unless the consumer is
 explicitly compatible with the nearby-only 0.2 contract (`--ncpd-nearby`
@@ -22,7 +21,7 @@ state. Do not mix with the old private 0.1 root/last-chance diagnostic.
    `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>`. The GitHub
    automatically generated source archive is not the canonical ZIP.
 3. Extract into a temporary directory. Compare member hashes against
-   release-manifest.json. Select the exact game-version dependency profile: 2.5 uses DeepBide-RedSocket 0.5.2; 2.51 uses the local experimental 0.5.3-rc.1 pairing, not the legacy fields. For 2.51 require coordinated PRE and owner GO; no native qualification yet. Do not load parallel transport
+   release-manifest.json. Select the exact game-version dependency profile: 2.5 uses DeepBide-RedSocket 0.5.2; 2.51 uses the experimental 0.5.3-rc.1 pairing, not the legacy fields. Back up your current installation and use the exact dependencies. Do not load parallel transport
    versions or telemetry producers.
 4. Replace only the DeepBideTelemetry mod files under
    `bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/` in
@@ -35,10 +34,10 @@ state. Do not mix with the old private 0.1 root/last-chance diagnostic.
    For a clean start copy the template to config.json, replace both
    UUID placeholders with valid local canonical lowercase UUIDs
    (PowerShell `[guid]::NewGuid().ToString()`), set the receiver's
-   loopback port and enable only reviewed features. Keep host
+   loopback port, set game_version to "2.51" for this pairing and enable only reviewed features. Keep host
    127.0.0.1. Never paste another user's active config.
 6. From the extracted source root start your own compatible local
-   receiver, e.g. `python -B examples/receiver.py --port 20770`.
+   receiver, e.g. `python -B examples/receiver.py --port 20770 --game-version 2.51`.
    The optional Python examples require Python 3.11+ standard library
    only; no Python installation is required by the mod runtime itself.
    Use an unused port, not an unrelated service's listener. Then launch
