@@ -21,7 +21,8 @@ COMMON_NAMES = ("README.md", "LICENSE", "PROTOCOL.md", "THIRD_PARTY.md", "CHANGE
 SOURCE_EXTRAS = (".gitignore", ".gitattributes", "examples/receiver.py",
                  "examples/test_receiver.py", "tools/pack.py",
                  "examples/expanded_contract.py", "examples/expanded_reader.py", "examples/test_expanded_reader.py",
-                 "examples/cet_follow.py", "examples/test_cet_follow.py", "examples/test_world_time.py")
+                 "examples/cet_follow.py", "examples/test_cet_follow.py", "examples/test_world_time.py",
+                 "examples/test_inventory_current.py", "examples/test_ncpd_nearby.py")
 MANIFEST = "release-manifest.json"
 
 
@@ -56,15 +57,28 @@ def manifest(files):
         raise ValueError("PACKAGE_ALLOWLIST_MISMATCH")
     hashes = {n: sha(canonical(raw)) for n, raw in sorted(files.items())}
     runtime = {n: hashes[prefix+n] for n in RUNTIME_NAMES}
-    return {"product": "DeepBide-Telemetry", "version": "1.2.0",
-            "scope": "PUBLIC_RELEASE_DISTRIBUTION", "qualification_prepared_date": "2026-11-28", "license": "MIT",
+    return {"product": "DeepBide-Telemetry", "version": "1.3.0",
+            "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED", "qualification_prepared_date": "2026-12-08", "license": "MIT",
             "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
             "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-            "qualification": "PHYSICAL_TRANSPORT_FRACTIONAL_UTC_PASS_SCOPED_OFFLINE_REGRESSION_PARENT_EVIDENCE_RETAINED",
-            "physical_revision": "ATTEMPT13_82A5EA5_EXACT_RUNTIME",
+            "qualification": "CP251_DECLARATION_AND_CONTRACT_OFFLINE_ONLY_NATIVE_UNVERIFIED",
+            "game_version_profile": {"default":"2.5","explicit_candidates":["2.5","2.51"],"schema":"0.03","native_2_51_qualification":"UNVERIFIED","parent_commit":"73e43525e4bb2f5aea02ed8e1d54ebbfba369e8f"},
+            "physical_revision": "PARENT_V1_2_0_ATTEMPT13_AND_AE8443D_INVENTORY_TRANSPORT_ONLY_NEW_RUNTIME_NOT_PHYSICALLY_VERIFIED",
             "physical_producer_commit": "82a5ea5bb9fbb9995f1f8b0a1633e1d421c60b24",
             "physical_runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
-            "performance_qualification": "HISTORICAL_ONLY_NO_NEW_FPS_OR_SOAK",
+            "performance_qualification": "SYNTHETIC_OFFLINE_COST_SAMPLE_ONLY_NO_NEW_FPS_OR_SOAK",
+            "inventory_as_tested_parent_commit": "ae8443d9da7932acf27bc273ce47956648fbe343",
+            "inventory_as_tested_parent_runtime": "4d8dc19b360bbe5159bffa9b27edb00b2803982e61a9f1ccc52e322a78a711b4",
+            "ncpd_nearby_contract": {"version":"0.2","config_key":"ncpd_poi_nearby_0_2",
+                                     "default":False,"scope":"NEARBY_ONLY","nominal_poll_seconds":4,
+                                     "max_mappins":512,"max_candidates":8,"soft_os_clock_budget_ms":5,
+                                     "source_and_ingress_ttl_seconds":6,"menu_ttl_seconds":2,
+                                     "physical_qualification":"HISTORICAL_MARKER_IDENTITY_ONLY_NEW_RUNTIME_NOT_VERIFIED"},
+            "inventory_current_contract": {"version": "0.1", "config_key": "inventory_current_0_1",
+                                           "default": False, "nominal_poll_seconds": 2.0,
+                                           "nominal_unchanged_seconds": 10.0, "max_witness_bytes": 1024,
+                                           "source_and_ingress_ttl_seconds": 30,
+                                           "physical_qualification": "PARENT_AE8443D_SCOPED_TRANSPORT_NEW_RUNTIME_NOT_VERIFIED"},
             "context_renewal_contract": {"version": "0.1", "config_key": "context_renewal_0_1",
                                          "default": False, "profile": "expanded",
                                          "nominal_poll_seconds": 0.5},
@@ -82,6 +96,10 @@ def manifest(files):
             "frozen_lua": {n: h for n,h in runtime.items() if n.endswith(".lua")},
             "dependency_version": "DeepBide-RedSocket 0.5.2",
             "dependency_mod_sha256": "3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3",
+            "legacy_dependency_fields_scope": "2.5_ONLY",
+            "dependency_profiles": {
+                "2.5": {"redsocket_version":"0.5.2","mod_sha256":"3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3","dll_sha256":"40c76ec43cf56f16ca40d7441e8bdd108d1794b4d52cca00110b57328ec9a245","cet_api":"0.5.2-rc.3"},
+                "2.51": {"redsocket_version":"0.5.3-rc.1","mod_sha256":"bb7cd2d7d94df24c0fbf88d2f2d16bf09b978df36c14998973332061fd43d3b6","dll_sha256":"9dda899ea3239c4ff89a16992f3f22c23dc6a88fbc5f6eedd56cafb178675406","cet_api":"0.5.2-rc.3","cet_zip_sha256":"8b7e7b6c2524c17eb4feddfe7a5af48f76fd153b1a7a2fe7a0aca77cf74e2445","red4ext_artifact_sha256":"511aa90b2ee652856e8657471f75f0be24b0f5aa82c4a95692e522a789744c17","native_qualification":"UNVERIFIED","scope":"LOCAL_EXPERIMENTAL_PAIRING"}},
             "source_format": "UTF8_LF_CANONICAL_LUA", "zip_creator_system": 3,
             "runtime_tree_sha256": sha(json_bytes(runtime)), "files": hashes}
 
@@ -92,7 +110,7 @@ def archive(files):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as z:
         for name, raw in sorted(all_files.items()):
-            entry = zipfile.ZipInfo(name, (2026, 11, 28, 0, 0, 0))
+            entry = zipfile.ZipInfo(name, (2026, 12, 2, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             z.writestr(entry, raw)

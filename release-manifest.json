@@ -13,32 +13,52 @@
     "version": "0.1"
   },
   "dependency_mod_sha256": "3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3",
+  "dependency_profiles": {
+    "2.5": {
+      "cet_api": "0.5.2-rc.3",
+      "dll_sha256": "40c76ec43cf56f16ca40d7441e8bdd108d1794b4d52cca00110b57328ec9a245",
+      "mod_sha256": "3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3",
+      "redsocket_version": "0.5.2"
+    },
+    "2.51": {
+      "cet_api": "0.5.2-rc.3",
+      "cet_zip_sha256": "8b7e7b6c2524c17eb4feddfe7a5af48f76fd153b1a7a2fe7a0aca77cf74e2445",
+      "dll_sha256": "9dda899ea3239c4ff89a16992f3f22c23dc6a88fbc5f6eedd56cafb178675406",
+      "mod_sha256": "bb7cd2d7d94df24c0fbf88d2f2d16bf09b978df36c14998973332061fd43d3b6",
+      "native_qualification": "UNVERIFIED",
+      "red4ext_artifact_sha256": "511aa90b2ee652856e8657471f75f0be24b0f5aa82c4a95692e522a789744c17",
+      "redsocket_version": "0.5.3-rc.1",
+      "scope": "LOCAL_EXPERIMENTAL_PAIRING"
+    }
+  },
   "dependency_version": "DeepBide-RedSocket 0.5.2",
   "files": {
     ".gitattributes": "1f188a384f3a7d8e293f83c43a896957fff3e9ff9fc3f752e6d78825f92f65ec",
     ".gitignore": "3ecff643cc3a0fbb283b781db92fc85ad2c045a8f1857b519af80b23781cd594",
-    "CHANGELOG.md": "627c2fd7fd011b65c425b36b94d625d7fc628637c4b47dcb695cf95b82045be3",
-    "INSTALL.md": "bbecef1df730f8511ced98eab54ce4f5f8c2697cee4f1b44e15ff21841417a39",
+    "CHANGELOG.md": "88537ae24380e5084924183705b4255f9c501d06e1b78da640dec875b0e4bdb5",
+    "INSTALL.md": "2d678c0ba8d6c9a63d804b5e852c26a0fa52dabd410db4c6b0feacaa86e7b5e4",
     "LICENSE": "ff6ff85667b3e057a53c6ecc395e77be8df74dc61f1cb14400089afa7f68faa8",
-    "PROTOCOL.md": "6b99f8244edff670bc11a2b1545e4fff898663d3fc9906b8e502e8c1a515c95b",
-    "README.md": "40239e1c142de4cfd99a61825b9505b0628dd742e316f348ad83a1ad5a45a170",
-    "RELEASE.md": "ed6641e5a11ee293ddcdd29b56a2c89c8acdd878914d10a91ae14ebfbad4cbaa",
+    "PROTOCOL.md": "51ba7ff5a5b36926db9ef88f979f7b87e32c67bf53045b004d2314449a524c3e",
+    "README.md": "ba56dcd61a64e4d80f10d5264fe7ae344605023e1ba87ca44eef7ffc9ec97da7",
+    "RELEASE.md": "888e91f84d4a7270e275a5ff1ff598790650d31597f235c49a9efb22a2c19dfb",
     "THIRD_PARTY.md": "2191708e3ac5ea7792947f77be4a6009f86d3a782b68a216438f883eefe168ed",
     "examples/cet_follow.py": "6efacfb4da896fa9635485c846098cf06dbfae1ab8a62a1d9fbd8803a2d72322",
     "examples/expanded_contract.py": "8b1e76368290180d565b15f7a6b4cc1d6e926bd9cbbb455e0241dddb8d91c9cb",
     "examples/expanded_reader.py": "a8ee7fb8a7583e98b8c38a3a6bd4f1ce265569c1130075c036193b863cee8f95",
-    "examples/receiver.py": "3144ac2283a256d50700f170582df26b35f310b7eaded0f7028830afbef95908",
+    "examples/receiver.py": "f0f7e421e4f6aee778d2eb4c61a5e4f6a451b16267a3eded29309880c2b11ab3",
     "examples/test_cet_follow.py": "dd2b2ebef0e497f71cebaa6bc441be36c22d42b883df0492e9f689f6c9b4cc6a",
     "examples/test_expanded_reader.py": "b20879f8f975f65f0df8ba91630b45308ab9917ec9796ee795d0aa858a5aa6b3",
+    "examples/test_inventory_current.py": "39bc0b7e6b9635b1f85c8bd7903385cc8698a695133e1c3628893bf56027097c",
+    "examples/test_ncpd_nearby.py": "a20aa61d18831b285bd5261f2343103feabbab31b3fa6fa6d1bb342444b5bfd2",
     "examples/test_receiver.py": "6a6fad82f11d352a37f77f5f7c60c2c2ba3a77612426cd8320324711cdc9c5cf",
     "examples/test_world_time.py": "a0afda72084cc2f6c43f7695de84ef6ef2810ec2f59e1270326809dece0b62c2",
-    "mod/DeepBideTelemetry/config.example.json": "a4dcd91dfc4cf279aede7d5ed900fca5f090bdf258a724b04b2684c6beaebc1d",
-    "mod/DeepBideTelemetry/init.lua": "24fc11a72c91998d60af36a4d2d522f2df4a2384e656020ff2f03a11edf59ab7",
+    "mod/DeepBideTelemetry/config.example.json": "f8ad26dc60c87d32320c8175253bfa68d4f06dbbf5893530dc2512a1bfde3176",
+    "mod/DeepBideTelemetry/init.lua": "8c6cbcc36e884dbf421c18eace734681e158b1f8ac87e799221e14138b87e538",
     "mod/DeepBideTelemetry/native_candidate_25.lua": "e7c48371996eac26d8a5353f5b958bc87716e2c90a46f505f4b503648b6aa2f2",
     "mod/DeepBideTelemetry/native_equipment_25.lua": "7c2583fe9bfd6fa6de0b8acdf417ff1106e66eaf786d370f17bf1955b7f51784",
     "mod/DeepBideTelemetry/native_stash_25.lua": "c2fe16d07e1b5a95a52d60391c0ecf1b79cb740147ac224b8fb5fe96a5b46e0e",
     "mod/DeepBideTelemetry/world_time.lua": "b50d73a3bc1293ed98010dad65eb31c29e2b6e6cd6e1e7b30be79ddc28da3973",
-    "tools/pack.py": "3acb91fc594b9c2c4f7b834e56d65ca0cd9047a0898963d181c70cfcb078a7b7"
+    "tools/pack.py": "2ee852e85d061d28b7be59ac877cc5e252af627bdd67fe49356585d99f1ff56a"
   },
   "fractional_source_utc": {
     "config_key": "source_utc_fractional_0_1",
@@ -48,12 +68,35 @@
     "source": "CET_SQLITE_VFS_UTC"
   },
   "frozen_lua": {
-    "init.lua": "24fc11a72c91998d60af36a4d2d522f2df4a2384e656020ff2f03a11edf59ab7",
+    "init.lua": "8c6cbcc36e884dbf421c18eace734681e158b1f8ac87e799221e14138b87e538",
     "native_candidate_25.lua": "e7c48371996eac26d8a5353f5b958bc87716e2c90a46f505f4b503648b6aa2f2",
     "native_equipment_25.lua": "7c2583fe9bfd6fa6de0b8acdf417ff1106e66eaf786d370f17bf1955b7f51784",
     "native_stash_25.lua": "c2fe16d07e1b5a95a52d60391c0ecf1b79cb740147ac224b8fb5fe96a5b46e0e",
     "world_time.lua": "b50d73a3bc1293ed98010dad65eb31c29e2b6e6cd6e1e7b30be79ddc28da3973"
   },
+  "game_version_profile": {
+    "default": "2.5",
+    "explicit_candidates": [
+      "2.5",
+      "2.51"
+    ],
+    "native_2_51_qualification": "UNVERIFIED",
+    "parent_commit": "73e43525e4bb2f5aea02ed8e1d54ebbfba369e8f",
+    "schema": "0.03"
+  },
+  "inventory_as_tested_parent_commit": "ae8443d9da7932acf27bc273ce47956648fbe343",
+  "inventory_as_tested_parent_runtime": "4d8dc19b360bbe5159bffa9b27edb00b2803982e61a9f1ccc52e322a78a711b4",
+  "inventory_current_contract": {
+    "config_key": "inventory_current_0_1",
+    "default": false,
+    "max_witness_bytes": 1024,
+    "nominal_poll_seconds": 2.0,
+    "nominal_unchanged_seconds": 10.0,
+    "physical_qualification": "PARENT_AE8443D_SCOPED_TRANSPORT_NEW_RUNTIME_NOT_VERIFIED",
+    "source_and_ingress_ttl_seconds": 30,
+    "version": "0.1"
+  },
+  "legacy_dependency_fields_scope": "2.5_ONLY",
   "license": "MIT",
   "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
   "native_budget_fence_contract": {
@@ -62,18 +105,31 @@
     "scope": "BASE_ONLY_POST_BUDGET_BARRIER",
     "version": "0.1"
   },
-  "performance_qualification": "HISTORICAL_ONLY_NO_NEW_FPS_OR_SOAK",
+  "ncpd_nearby_contract": {
+    "config_key": "ncpd_poi_nearby_0_2",
+    "default": false,
+    "max_candidates": 8,
+    "max_mappins": 512,
+    "menu_ttl_seconds": 2,
+    "nominal_poll_seconds": 4,
+    "physical_qualification": "HISTORICAL_MARKER_IDENTITY_ONLY_NEW_RUNTIME_NOT_VERIFIED",
+    "scope": "NEARBY_ONLY",
+    "soft_os_clock_budget_ms": 5,
+    "source_and_ingress_ttl_seconds": 6,
+    "version": "0.2"
+  },
+  "performance_qualification": "SYNTHETIC_OFFLINE_COST_SAMPLE_ONLY_NO_NEW_FPS_OR_SOAK",
   "physical_producer_commit": "82a5ea5bb9fbb9995f1f8b0a1633e1d421c60b24",
-  "physical_revision": "ATTEMPT13_82A5EA5_EXACT_RUNTIME",
+  "physical_revision": "PARENT_V1_2_0_ATTEMPT13_AND_AE8443D_INVENTORY_TRANSPORT_ONLY_NEW_RUNTIME_NOT_PHYSICALLY_VERIFIED",
   "physical_runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
   "product": "DeepBide-Telemetry",
   "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-  "qualification": "PHYSICAL_TRANSPORT_FRACTIONAL_UTC_PASS_SCOPED_OFFLINE_REGRESSION_PARENT_EVIDENCE_RETAINED",
-  "qualification_prepared_date": "2026-11-28",
-  "runtime_tree_sha256": "91c7e3da30bc6d3ac0f1757182e0bde388e274dc5b08599508401d92d8a35d73",
-  "scope": "PUBLIC_RELEASE_DISTRIBUTION",
+  "qualification": "CP251_DECLARATION_AND_CONTRACT_OFFLINE_ONLY_NATIVE_UNVERIFIED",
+  "qualification_prepared_date": "2026-12-08",
+  "runtime_tree_sha256": "d7e6ab153bb1027636940128e31e697450df2d96d61c6d52ed5707436dc74736",
+  "scope": "DEVELOPMENT_CANDIDATE_NOT_RELEASED",
   "source_format": "UTF8_LF_CANONICAL_LUA",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "world_time_contract": {
     "config_key": "world_time_0_1",
     "default": false,

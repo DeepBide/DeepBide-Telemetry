@@ -24,6 +24,8 @@ local inventoryDeltaBaseline = nil
 -- independently of whether a current local baseline is available.
 local inventoryCompletePublished = false
 local inventoryDeltaElapsed = 0.0
+-- Optional acknowledged inventory chain; no state cache beyond current and one pending read.
+local inventoryCurrent = {generation=0,sequence=0,gameplay=false}
 local gameSessionReady = false
 local worldContextOffered = false
 local requestSocketReset
@@ -44,6 +46,7 @@ local loadingRecoverySamples = 0
 local loadingProgressUnknown = false
 local nativeCandidate25 = nil
 local worldClock = nil
+local ncpdPoi = {generation=0,sequence=0,opened=false}
 local fractionalUtcFailed = false
 -- Opt-in renewal of four genuine current reads; never refresh cached facts.
 local candidateBaseRenewDue = false
@@ -95,6 +98,11 @@ local function reportOnce(key, message)
   end
 end
 
+-- Explicit candidate versions; configured version is a declaration, not ABI attestation.
+local function supportedCandidateVersion(version)
+  return version == "2.5" or version == "2.51"
+end
+
 local function loadConfig()
   local handle, openError = io.open(CONFIG_PATH, "r")
   if handle == nil then
@@ -127,7 +135,7 @@ local function loadConfig()
       return type(value) == "string" and value == value:lower()
         and value:match("^%x%x%x%x%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%-%x%x%x%x%x%x%x%x%x%x%x%x$") ~= nil
     end
-    if decoded.game_id ~= "cyberpunk-2077" or decoded.game_version ~= "2.5" or decoded.schema_version ~= "0.03" then
+    if decoded.game_id ~= "cyberpunk-2077" or not supportedCandidateVersion(decoded.game_version) or decoded.schema_version ~= "0.03" then
       error("unsupported game/schema configuration")
     end
     for _, key in ipairs({"user_id", "run_id"}) do
@@ -173,6 +181,22 @@ local function loadConfig()
   if decoded.source_utc_fractional_0_1 == true and (decoded.native_candidate_25 ~= true
       or decoded.schema_version ~= "0.03") then
     error("fractional source UTC requires CP2.5 producer/schema 0.03")
+  end
+  if decoded.inventory_current_0_1 ~= nil and type(decoded.inventory_current_0_1) ~= "boolean" then
+    error("invalid boolean config field: inventory_current_0_1")
+  end
+  if decoded.inventory_current_0_1 == true and (decoded.native_candidate_25 ~= true
+      or decoded.schema_version ~= "0.03" or (decoded.poll_interval_seconds or 0.5) ~= 0.5
+      or (decoded.inventory_delta_poll_seconds or 2.0) ~= 2.0) then
+    error("inventory current requires CP2.5 producer and existing 0.5/2 second polling")
+  end
+  if decoded.ncpd_poi_nearby_0_2 ~= nil and type(decoded.ncpd_poi_nearby_0_2) ~= "boolean" then
+    error("invalid boolean config field: ncpd_poi_nearby_0_2")
+  end
+  if decoded.ncpd_poi_nearby_0_2 == true and (decoded.native_candidate_25 ~= true
+      or decoded.native_candidate_profile ~= "expanded" or decoded.context_renewal_0_1 ~= true
+      or (decoded.poll_interval_seconds or 0.5) ~= 0.5) then
+    error("NCPD nearby requires existing expanded current-context profile")
   end
   if decoded.world_time_0_1 ~= nil and type(decoded.world_time_0_1) ~= "boolean" then
     error("invalid boolean config field: world_time_0_1")
@@ -259,7 +283,7 @@ end
 
 -- Explicitly opt-in, diagnostic candidate output; never admitted on Core's live wire.
 local function initializeNativeCandidate25()
-  if config.game_version ~= "2.5" or config.native_candidate_25 ~= true then return end
+  if not supportedCandidateVersion(config.game_version) or config.native_candidate_25 ~= true then return end
   if config.native_candidate_profile == "baseline" then return end
   local ok, result = pcall(function()
     local candidate = require("native_candidate_25")
@@ -284,6 +308,7 @@ local function suspendNativeCandidate25(reason)
 end
 
 local function clearPendingAcks()
+  inventoryCurrent = {generation=0,sequence=0,gameplay=false}
   pendingAcks = {}
   pendingAckCount = 0
   pendingInventoryAck = nil
@@ -310,7 +335,9 @@ local function checkPendingAcks(delta)
   return true
 end
 
-local function sendObservation(observationType, payload, method, deduplicate, stateKey, observedAt)
+-- Keep chain promotion behind BOTH a successful offer and its specific ACK.
+-- The callback may execute synchronously before SendCommand returns.
+local function sendObservation(observationType, payload, method, deduplicate, stateKey, observedAt, inventoryOffer)
   if not connected or socket == nil then
     return false
   end
@@ -329,6 +356,7 @@ local function sendObservation(observationType, payload, method, deduplicate, st
   end
 
   local inventoryMessage = observationType == "INVENTORY_SNAPSHOT" or observationType == "INVENTORY_DELTA"
+    or observationType == "INVENTORY_UNCHANGED" or observationType == "INVENTORY_UNAVAILABLE"
   if inventoryMessage and pendingInventoryAck ~= nil then return false end
   if pendingAckCount >= ACK_MAX_PENDING then
     reportOnce("receiver-ack-budget", "receiver acknowledgment window exhausted; resynchronizing")
@@ -354,6 +382,12 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     },
     confidence = 1.0
   }
+  if observationType == "NCPD_PARALLEL_NATIVE_STATE" then
+    envelope.provenance.ncpd_parallel_candidate = {
+      version="0.2",generation=payload.generation,game_version=config.game_version,
+      terminal_mapping="NONE",product_admission="DIAGNOSTIC_ONLY"
+    }
+  end
   -- Stamp only the actual fresh BASE read, at its offer boundary. MENU_STATE
   -- precedes the native tick; a barrier emitted inside the poll therefore
   -- cannot retroactively mark MENU_STATE. Consumers must match all four
@@ -384,10 +418,37 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     }
   end
 
+  if inventoryOffer then
+    local chain = inventoryCurrent
+    local root = observationType == "INVENTORY_SNAPSHOT"
+    local negative = observationType == "INVENTORY_UNAVAILABLE"
+    local changed = observationType == "INVENTORY_DELTA"
+    local generation = chain.generation + ((root or chain.generation == 0) and 1 or 0)
+    local sequence = chain.sequence + 1
+    local revision = negative and 0 or root and 1 or (chain.revision or 0) + (changed and 1 or 0)
+    if generation > 2147483647 or sequence > 2147483647 or revision > 2147483647 then
+      requestSocketReset(); return false
+    end
+    local meta = {version="0.1",generation=generation,sequence=sequence,revision=revision,
+      previous_id=chain.last_id}
+    if not negative then
+      meta.root_id = root and envelope.message_id or chain.root_id
+      meta.state_id = (root or changed) and envelope.message_id or chain.state_id
+      if not meta.root_id or not meta.state_id then requestSocketReset(); return false end
+    end
+    envelope.provenance.inventory_current_contract = meta
+    inventoryOffer.meta = meta
+    inventoryOffer.id = envelope.message_id
+    inventoryOffer.kind = observationType
+  end
   local encoded = stableJson(envelope)
   if encoded == nil then
     reportOnce("envelope-" .. observationType, "cannot encode envelope for " .. observationType)
     return false
+  end
+  if inventoryOffer and (#encoded + 1 > 1048576 or
+      (observationType == "INVENTORY_UNCHANGED" and #encoded + 1 > 1024)) then
+    return false, "FRAME_LIMIT"
   end
   -- Sequence is allocated when a complete Observation is materialized, before
   -- SendCommand can fail or a later transport callback can reorder delivery.
@@ -400,6 +461,7 @@ local function sendObservation(observationType, payload, method, deduplicate, st
   pendingAcks[id] = ackClock
   pendingAckCount = pendingAckCount + 1
   if inventoryMessage then pendingInventoryAck = id end
+  if inventoryOffer then inventoryCurrent.pending = inventoryOffer end
   local ok, offered = pcall(function()
     return socket:SendCommand(encoded, 3)
   end)
@@ -410,12 +472,54 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     return false
   end
   if not connected or socketResetPending then return false end
+  if inventoryOffer then
+    inventoryOffer.offered = true
+    if inventoryOffer.acked and inventoryCurrent.pending == inventoryOffer then
+      inventoryCurrent.pending = nil
+      local m = inventoryOffer.meta
+      inventoryCurrent.generation = m.generation
+      inventoryCurrent.sequence = m.sequence
+      inventoryCurrent.revision = m.revision
+      inventoryCurrent.last_id = inventoryOffer.id
+      inventoryCurrent.root_id = m.root_id
+      inventoryCurrent.state_id = m.state_id
+      inventoryCurrent.entries = inventoryOffer.entries
+      inventoryCurrent.sample_at = inventoryOffer.sample_at
+      inventoryCurrent.negative = m.revision == 0
+    end
+  end
   if shouldDeduplicate or liveTarget or liveJournal then
     lastValues[observationType] = comparisonKey
   end
   if liveTarget then targetBaselinePending = false end
   if liveJournal then journalBaseline[observationType] = false end
   return true
+end
+
+-- Reuse the earlier CP2.5 parallel POI diagnostic's marker identity,
+-- variant, range and ambiguity rules. A marker is NOT engagement or completion.
+-- Keep no game handles after a poll; no Map fallback, Journal enumeration,
+-- extra port, HUD text, setters or saved metadata access.
+local function ncpdOffer(payload, observedAt)
+  if ncpdPoi.sequence >= 2147483647 then requestSocketReset(); return false end
+  ncpdPoi.sequence = ncpdPoi.sequence + 1
+  payload.contract_version = "0.2"
+  payload.generation = ncpdPoi.generation
+  payload.sample_seq = ncpdPoi.sequence
+  local ok = sendObservation("NCPD_PARALLEL_NATIVE_STATE",payload,
+    "CP2.5 World MappinSystem:GetMappins;POI variant/phase/distance/path hash;optional exact Journal identity",
+    false,"ncpd-poi-nearby",observedAt)
+  if not ok and connected then requestSocketReset() end
+  return ok
+end
+
+local function ncpdBoundary(reason)
+  if not ncpdPoi.opened then return end
+  ncpdPoi.opened = false
+  ncpdPoi.last_reason = nil
+  if connected then
+    ncpdOffer({availability="UNAVAILABLE",reason=reason},sourceTimestampUtc())
+  end
 end
 
 local function invalidateJournal(reason, terminal)
@@ -446,6 +550,7 @@ local function beginProducerSession()
   clearPendingAcks()
   sessionId = newUuid()
   if worldClock then worldClock:reset() end
+  if config.ncpd_poi_nearby_0_2 == true then ncpdPoi = {generation=0,sequence=0,opened=false} end
   journalBaseline = { ACTIVE_OBJECTIVE = true, ACTIVE_QUEST = true }
   journalElapsed = JOURNAL_RENEW_SECONDS
   targetBaselinePending = true
@@ -457,6 +562,7 @@ end
 -- ambiguous and the current wire cannot express it, retire the TCP epoch.
 -- Consumers must revoke/expire facts on these boundaries, not infer absence.
 local function revokeWorldContext(reason, terminal, transportBoundary)
+  if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
   if worldClock and connected then worldClock:invalidate(reason == "loading" and "loading"
     or reason == "session_boundary" and "session_boundary" or "read_error") end
   if not worldContextOffered then return end
@@ -465,6 +571,11 @@ local function revokeWorldContext(reason, terminal, transportBoundary)
     if kind ~= "MENU_STATE" and kind ~= "JOURNAL_UNAVAILABLE" then lastValues[kind] = nil end
   end
   inventorySnapshotPending = gameSessionReady
+  if config and config.inventory_current_0_1 == true then
+    if inventoryCurrent.pending then requestSocketReset() end
+    inventoryCurrent.entries = nil
+    inventoryCurrent.gameplay = false
+  end
   inventoryDeltaBaseline = nil
   inventoryCompletePublished = false
   inventoryDeltaElapsed = 0.0
@@ -621,6 +732,7 @@ local function registerMenuObservers()
     end
     if enteringLoading then
       if worldClock and connected then worldClock:invalidate("loading") end
+      if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
       journalLoadingRecoveryAllowed = false
       suspendNativeCandidate25("LOADING")
     end
@@ -642,6 +754,11 @@ local function registerInventoryLifecycleObservers()
   -- starts. Game.GetPlayer() can already expose a frontend puppet before that,
   -- whose TransactionSystem list is not the loaded save inventory.
   Observe("QuestTrackerGameController", "OnInitialize", function()
+    if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
+    -- An unannounced tracker restart is an ambiguous world boundary.
+    if config and config.inventory_current_0_1 == true and connected and inventoryCurrent.gameplay then
+      requestSocketReset()
+    end
     gameSessionReady = true
     if menuContext.is_loading or loadingProgressUnknown then
       loadingRecoveryTracker = true
@@ -685,7 +802,12 @@ local function registerInventoryLifecycleObservers()
       invalidateJournal("session_boundary", true)
     end
     gameSessionReady = false
+    if config and config.inventory_current_0_1 == true and connected
+        and (inventoryCurrent.entries ~= nil or inventoryCurrent.pending ~= nil) then
+      requestSocketReset()
+    end
     if worldClock and connected then worldClock:invalidate("session_boundary") end
+    if config.ncpd_poi_nearby_0_2 == true then ncpdBoundary("WORLD_BOUNDARY") end
     loadingRecoveryTracker = false
     loadingRecoverySamples = 0
     lastValues["MENU_STATE"] = nil
@@ -907,7 +1029,11 @@ local function readInventoryState(player, stashScope)
     return Game.GetTransactionSystem():GetItemList(player)
   end)
   if not ok then
-    reportOnce("inventory-list", "inventory GetItemList failed: " .. tostring(firstResult))
+    if not stashScope and config.inventory_current_0_1 == true then
+      reportOnce("inventory-list", "inventory GetItemList failed")
+    else
+      reportOnce("inventory-list", "inventory GetItemList failed: " .. tostring(firstResult))
+    end
     return nil
   end
 
@@ -929,18 +1055,43 @@ local function readInventoryState(player, stashScope)
     return {entries={},entry_count=0,source_entry_count=#sourceItems,
       excluded_entry_count=#sourceItems,max_entries=limit,truncated=true}
   end
+  local current = not stashScope and config.inventory_current_0_1 == true
+  local expected = current and #sourceItems or nil
+  local currentStringBytes = 0
+  if current and expected > limit then return nil, "ENTRY_LIMIT" end
   local entries = {}
   local sourceEntryCount = 0
   local excludedEntryCount = 0
-  for _, itemData in ipairs(sourceItems) do
+  -- Current contract inspects dense array keys in the same traversal.
+  -- Legacy and stash retain the exact original ipairs behavior.
+  local iterator = current and pairs or ipairs
+  local function validText(v) return type(v) == "string" and #v > 0 and #v <= 16384 and v:match("%S") end
+  for index, itemData in iterator(sourceItems) do
+    if current and (type(index) ~= "number" or index ~= math.floor(index)
+        or index < 1 or index > expected or sourceEntryCount >= limit) then
+      return nil, "PARTIAL"
+    end
     sourceEntryCount = sourceEntryCount + 1
     local entry = inventoryEntry(itemData,stashScope)
+    if current and entry ~= nil then
+      if not validText(entry.item_id) or not (entry.item_id:match("^%d+$") or entry.item_id:match("^%d+ULL$"))
+          or entry.quantity > 9007199254740991
+          or (entry.record_id ~= nil and not validText(entry.record_id))
+          or (entry.item_type ~= nil and not validText(entry.item_type)) then entry = nil end
+      if entry ~= nil then
+        -- Reject guaranteed oversize raw strings before the full envelope is
+        -- materialized. Exact encoded length is still checked at offer time.
+        currentStringBytes = currentStringBytes + #entry.item_id + #(entry.record_id or "") + #(entry.item_type or "")
+        if currentStringBytes > 1048576 then return nil, "FRAME_LIMIT" end
+      end
+    end
     if entry == nil then
       excludedEntryCount = excludedEntryCount + 1
     else
       table.insert(entries, entry)
     end
   end
+  if current and sourceEntryCount ~= expected then return nil, "PARTIAL" end
   table.sort(entries, inventoryEntryLess)
 
   local truncated = #entries > limit
@@ -1168,6 +1319,72 @@ local function compareInventoryStates(beforeEntries, afterEntries)
   end
   table.sort(changes, inventoryChangeLess)
   return changes, affectedEntryCount
+end
+
+-- Opt-in current contract: one existing player list read on each eligible
+-- 2-second poll. No periodic full snapshot, second enumeration or full hash.
+local function observeInventoryCurrent(player, isMenu)
+  local chain = inventoryCurrent
+  if isMenu ~= false then
+    if chain.pending then requestSocketReset(); return end
+    chain.entries = nil
+    chain.gameplay = false
+    return
+  end
+  if not connected or not gameSessionReady then return end
+  if not chain.gameplay then
+    chain.gameplay = true
+    chain.entries = nil
+    -- Initial epoch may synchronize immediately; rapid menu toggles must
+    -- never trigger extra inventory reads inside the existing 2s interval.
+    if not chain.ever_read then inventoryDeltaElapsed = 2.0 end
+  end
+  if pendingInventoryAck ~= nil or chain.pending ~= nil or inventoryDeltaElapsed < 2.0 then return end
+  inventoryDeltaElapsed = 0.0
+  chain.ever_read = true
+  -- Expired acknowledged state cannot be refreshed by a compact witness.
+  if chain.sample_at and ackClock - chain.sample_at >= 30.0 then chain.entries = nil end
+  local sampleAt = ackClock
+  local observedAt = sourceTimestampUtc()
+  local state, reason = readInventoryState(player)
+  local function negative(why)
+    chain.entries = nil
+    if chain.negative then return end -- repeated failed reads remain unknown
+    local ok = sendObservation("INVENTORY_UNAVAILABLE",
+      {scope="player_transaction_inventory",reason=why},
+      "TransactionSystem:GetItemList(player) unavailable",false,nil,observedAt,{sample_at=sampleAt})
+    if not ok and connected then requestSocketReset() end
+  end
+  if not inventoryStateIsComplete(state) then
+    negative(reason or (state and "PARTIAL" or "READ_FAILED"))
+    return
+  end
+  local payload, kind, method
+  if chain.entries == nil then
+    kind = "INVENTORY_SNAPSHOT"
+    payload = {sync_kind="STATE_SYNC",scope="player_transaction_inventory",
+      entries=state.entries,entry_count=state.entry_count,source_entry_count=state.source_entry_count,
+      excluded_entry_count=0,max_entries=state.max_entries,truncated=false}
+    method = "TransactionSystem:GetItemList(player) complete multiset"
+  else
+    local changes, count = compareInventoryStates(chain.entries,state.entries)
+    if #changes == 0 then
+      if ackClock - chain.sample_at < 10.0 then return end
+      kind = "INVENTORY_UNCHANGED"
+      payload = {scope="player_transaction_inventory",entry_count=state.entry_count}
+      method = "TransactionSystem:GetItemList(player) equal multiset"
+    else
+      kind = "INVENTORY_DELTA"
+      payload = {sync_kind="STATE_CHANGE",scope="player_transaction_inventory",
+        changes=changes,change_count=#changes,affected_entry_count=count}
+      method = "derived:TransactionSystem:GetItemList(player) multiset diff"
+    end
+  end
+  local ok, failed = sendObservation(kind,payload,method,false,"inventory-current",observedAt,
+    {entries=state.entries,sample_at=sampleAt})
+  if not ok and connected then
+    if failed == "FRAME_LIMIT" then negative("FRAME_LIMIT") else requestSocketReset() end
+  end
 end
 
 local function observeInventoryDelta(player)
@@ -1775,6 +1992,125 @@ local function observeTargetedEntity(player)
   if liveTarget and sent and materialize then targetRenewElapsed = 0.0 end
 end
 
+-- One bounded World array at most every four eligible update-time seconds.
+-- CPU guard is best-effort: a native GetMappins call cannot be preempted.
+local function observeNcpdNearby(isMenu)
+  if isMenu ~= false then ncpdBoundary("MENU"); return end
+  if not connected or not gameSessionReady or socketResetPending then return end
+  if ncpdPoi.last_at and ackClock - ncpdPoi.last_at < 4.0 then return end
+  ncpdPoi.last_at = ackClock
+  if not ncpdPoi.opened then
+    if ncpdPoi.generation >= 2147483647 then requestSocketReset(); return end
+    ncpdPoi.generation = ncpdPoi.generation + 1
+    ncpdPoi.opened = true
+    ncpdPoi.last_reason = nil
+  end
+  local observedAt = sourceTimestampUtc()
+  local function unavailable(reason)
+    if ncpdPoi.last_reason == reason then return end
+    ncpdPoi.last_reason = reason
+    ncpdOffer({availability="UNAVAILABLE",reason=reason},observedAt)
+  end
+  local started = os.clock()
+  local function overBudget() return os.clock() - started > 0.005 end
+  local function hash(value)
+    local n = tonumber(value)
+    if not n or n ~= math.floor(n) or n < -2147483648 or n > 4294967295 or n == 0 then return nil end
+    local u = n < 0 and n + 4294967296 or n
+    return tostring(u > 2147483647 and u - 4294967296 or u),u
+  end
+  local function label(value, family)
+    if value == nil then return nil end
+    local s = tostring(value)
+    if #s > 128 then return nil end
+    return s:match("^"..family.."%s*:%s*([%w_]+)%s*%(%d+%)$")
+      or s:match("^"..family.."%s*:%s*([%w_]+)$")
+      or s:match("^([%w_]+)$")
+  end
+  local variants = {GangWatchVariant=true,HiddenStashVariant=true,OutpostVariant=true}
+  local function read()
+    local system = Game.GetMappinSystem()
+    if system == nil then return nil,"READ_FAILED" end
+    local first,second = system:GetMappins(gamemappinsMappinTargetType.World)
+    local rows = first
+    if first == true or (first == nil and type(second) == "table") then rows = second end
+    if type(rows) ~= "table" then return nil,"READ_FAILED" end
+    local expected = #rows
+    if expected > 512 then return nil,"ENTRY_LIMIT" end
+    if overBudget() then return nil,"TIME_BUDGET" end
+    local seen,count = {},0
+    local best,secondBest
+    local candidates = 0
+    for index,m in pairs(rows) do
+      if type(index) ~= "number" or index ~= math.floor(index) or index < 1 or index > expected or count >= 512 then
+        return nil,"PARTIAL"
+      end
+      count = count + 1
+      if overBudget() then return nil,"TIME_BUDGET" end
+      local variant = label(m:GetVariant(),"gamedataMappinVariant")
+      if not variant then return nil,"PARTIAL" end
+      if variants[variant] then
+        local distance = m:GetDistanceToPlayer()
+        if type(distance) ~= "number" or distance ~= distance or distance < 0 or distance == math.huge then
+          return nil,"PARTIAL"
+        end
+        if distance <= 115 then
+          local phase = label(m:GetPhase(),"gamedataMappinPhase")
+          if phase ~= "DiscoveredPhase" and phase ~= "DefaultPhase" and phase ~= "UndiscoveredPhase" and phase ~= "CompletedPhase" then
+            return nil,"PARTIAL"
+          end
+          -- Do not disclose undiscovered markers or infer terminal from CompletedPhase.
+          if phase == "DiscoveredPhase" then
+            local poi,u = hash(m:GetJournalPathHash())
+            if not poi then return nil,"IDENTITY_UNRESOLVED" end
+            local ok,rootValue = pcall(function() return m:GetJournalQuestPathHash() end)
+            local root = ok and hash(rootValue) or nil
+            local rootStatus = root and "REFERENCED" or (ok and tonumber(rootValue) == 0 and "ABSENT" or "UNAVAILABLE")
+            local prior = seen[poi]
+            if prior then
+              if prior.variant ~= variant or prior.quest_hash ~= root or prior.quest_root_status ~= rootStatus
+                  or prior.distance_m ~= distance then return nil,"AMBIGUOUS" end
+            else
+              candidates = candidates + 1
+              if candidates > 8 then return nil,"AMBIGUOUS" end
+              local p = {availability="NEARBY",poi_hash=poi,quest_hash=root,quest_root_status=rootStatus,
+                variant=variant,native_mappin_phase=phase,distance_m=distance,
+                sample_kind="nearby",mappin_phase_fresh=true,journal_root_verified=false}
+              seen[poi] = p
+              if not best or distance < best.payload.distance_m then
+                secondBest=best;best={payload=p,unsigned=u}
+              elseif not secondBest or distance < secondBest.payload.distance_m then
+                secondBest={payload=p,unsigned=u}
+              end
+            end
+          end
+        end
+      end
+    end
+    if count ~= expected then return nil,"PARTIAL" end
+    if not best then return nil,"NO_ELIGIBLE_MARKER" end
+    if secondBest and secondBest.payload.distance_m - best.payload.distance_m < 35 then return nil,"AMBIGUOUS" end
+    if overBudget() then return nil,"TIME_BUDGET" end
+    -- Resolve only the chosen exact POI entry, never a parent guessed as root.
+    -- Hash-only identity is still a marker witness, not a catalogue match.
+    local ok,id = pcall(function()
+      local j = Game.GetJournalManager()
+      local entry = j:GetEntry(best.unsigned)
+      if not entry or hash(j:GetEntryHash(entry)) ~= best.payload.poi_hash then return nil end
+      local v = entry:GetId()
+      if type(v) == "string" and #v <= 128 and v:match("^[A-Za-z0-9_%-]+$") then return v end
+    end)
+    if ok and id then best.payload.poi_id=id end
+    if overBudget() then return nil,"TIME_BUDGET" end
+    best.payload.distance_m = math.floor(best.payload.distance_m*10+0.5)/10
+    return best.payload
+  end
+  local ok,p,reason = pcall(read)
+  if not ok or not p then unavailable(ok and reason or "READ_FAILED"); return end
+  ncpdPoi.last_reason = nil
+  ncpdOffer(p,observedAt)
+end
+
 local function pollTelemetry(candidateDelta)
   local menuObservedAt = config.source_utc_fractional_0_1 == true and sourceTimestampUtc() or nil
   local playerOk, player = pcall(function() return Game.GetPlayer() end)
@@ -1846,10 +2182,15 @@ local function pollTelemetry(candidateDelta)
   observeVehicle(player)
   observeDistrict()
   observeTargetedEntity(player)
-  local snapshotSent = observeInventorySnapshot(player)
-  if not snapshotSent and inventoryDeltaElapsed >= (config.inventory_delta_poll_seconds or 2.0) then
-    inventoryDeltaElapsed = 0.0
-    observeInventoryDelta(player)
+  if config.ncpd_poi_nearby_0_2 == true then observeNcpdNearby(isMenu) end
+  if config.inventory_current_0_1 == true then
+    observeInventoryCurrent(player,isMenu)
+  else
+    local snapshotSent = observeInventorySnapshot(player)
+    if not snapshotSent and inventoryDeltaElapsed >= (config.inventory_delta_poll_seconds or 2.0) then
+      inventoryDeltaElapsed = 0.0
+      observeInventoryDelta(player)
+    end
   end
 end
 
@@ -1935,7 +2276,32 @@ local function receiveResponse(command)
     local id = response.message_id
     pendingAcks[id] = nil
     pendingAckCount = pendingAckCount - 1
-    if pendingInventoryAck == id then pendingInventoryAck = nil end
+    if pendingInventoryAck == id then
+      if config.inventory_current_0_1 == true then
+        local p = inventoryCurrent.pending
+        local a = response.inventory_current_ack
+        if not p or p.id ~= id or type(a) ~= "table" or a.version ~= "0.1"
+            or a.generation ~= p.meta.generation or a.sequence ~= p.meta.sequence
+            or a.revision ~= p.meta.revision then
+          requestSocketReset(); return
+        end
+        p.acked = true
+        if p.offered then
+          inventoryCurrent.pending = nil
+          local m = p.meta
+          inventoryCurrent.generation = m.generation
+          inventoryCurrent.sequence = m.sequence
+          inventoryCurrent.revision = m.revision
+          inventoryCurrent.last_id = id
+          inventoryCurrent.root_id = m.root_id
+          inventoryCurrent.state_id = m.state_id
+          inventoryCurrent.entries = p.entries
+          inventoryCurrent.sample_at = p.sample_at
+          inventoryCurrent.negative = m.revision == 0
+        end
+      end
+      pendingInventoryAck = nil
+    end
     reportedErrors["receiver-invalid"] = nil
     reportedErrors["receiver-ack-timeout"] = nil
     reportedErrors["receiver-ack-budget"] = nil
@@ -2030,7 +2396,7 @@ registerForEvent("onInit", function()
     config = loadConfig()
     -- Generated lab candidate is inert unless explicitly enabled for CP2.5.
     if config.native_candidate_25 ~= true then return end
-    if config.game_version ~= "2.5" or config.schema_version ~= "0.03" then error("CP25_CANDIDATE_PROFILE_INVALID") end
+    if not supportedCandidateVersion(config.game_version) or config.schema_version ~= "0.03" then error("CP25_CANDIDATE_PROFILE_INVALID") end
     if config.native_candidate_profile ~= nil and config.native_candidate_profile ~= "baseline" and config.native_candidate_profile ~= "expanded" then error("CP25_CANDIDATE_PROFILE_INVALID") end
     sessionId = newUuid()
     redSocketApi = GetMod("RedSocket")

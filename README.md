@@ -1,8 +1,10 @@
 # DeepBide-Telemetry for Cyberpunk 2077
 
-**v1.2.0 · MIT · Windows x64**
+**v1.3.0 development candidate · NOT RELEASED · MIT · Windows x64**
 
-Qualification prepared on 28 November 2026. See [RELEASE.md](RELEASE.md)
+Historical v1.2.0 qualification prepared on 28 November 2026. The new
+1.3.0 inventory parent has scoped physical transport evidence; this further
+NCPD nearby-only delta is offline-qualified only. See [RELEASE.md](RELEASE.md)
 for the cumulative changes and exact evidence scope; publication status is
 shown on the official GitHub Releases page.
 
@@ -34,7 +36,11 @@ availability and freshness rules. Optional world time, fractional source UTC,
 BASE recovery provenance and the rotation-aware source-only reader are included.
 This mod does not play the game, write saves, give advice or display a HUD.
 
-## Requirements — exact tested combination
+## CP2.51 local experimental pairing (11 December 2026)
+
+Use the explicit 2.51 diagnostic profile only with the separately prepared DeepBide-RedSocket 0.5.3-rc.1 candidate, CET 1.39.0 and RED4ext f4e4ea7 GitHub Actions artifact. Exact hashes are in dependency_profiles["2.51"] of the manifest. The CET wrapper API remains 0.5.2-rc.3 because its code and contract are unchanged; this is not the native DLL version or an attestation. Do not mix the 2.5 DLL or infer physical compatibility. No new native evidence, installation or release is claimed. The following table and legacy dependency fields refer to the 2.5 parent only.
+
+## Requirements — exact tested historical combination (2.5)
 
 | Component | Version |
 | --- | --- |
@@ -98,6 +104,27 @@ the active configuration). To uninstall, close the game and launcher,
 stop only your own receiver, remove only the DeepBideTelemetry directory,
 and restore your prior backups if needed. Remove RedSocket separately only
 if no other installed mod needs it, following its own instructions.
+
+### Optional nearby NCPD marker (1.3.0 candidate)
+
+Enable `ncpd_poi_nearby_0_2=true` only with the expanded current-context
+profile and a reviewed compatible consumer (`--ncpd-nearby` in the reference
+example). A nonzero discovered POI identity is independent of an optional
+quest root. At most one bounded World marker array every four seconds; no
+Map fallback, no extra service. NEARBY is not CURRENT or completed.
+See PROTOCOL.md for limits and expiry. Default false. New delta offline only.
+
+### Optional acknowledged inventory renewal (1.3.0 candidate)
+
+Set `inventory_current_0_1=true` only with a consumer that implements the
+new atomic inventory ACK contract. It reuses the existing 2-second native
+inventory read, sends the initial/recovery full snapshot and normal deltas,
+and sends a compact equality witness at nominal 10-second intervals if
+unchanged. No additional native list read, full-state hash or periodic full
+snapshot. Invalid reads revoke the scope, not imply missing possessions.
+The new reference receiver supports `--inventory-current`; older consumers
+must keep the flag false. See PROTOCOL.md for chain and expiry details.
+This is a new offline candidate, not a new physical/FPS qualification.
 
 ### Opt-in current-context renewal (1.2.0)
 

@@ -1,6 +1,6 @@
 # DeepBide-Telemetry wire guide
 
-Version 1.2.0 for Cyberpunk 2077 2.5. The game producer
+Version 1.3.0 development candidate for Cyberpunk 2077 2.5. The game producer
 does not depend on a particular consumer, assistant, database or HUD. No game
 version, dependency binary or producer identity is authenticated by this
 protocol alone. The example is for a local developer, not an approved deployment.
@@ -113,9 +113,209 @@ while the connection is healthy. The receiver's monotonic clock only bounds
 receipt age, not game/source freshness, and sender timestamp is not trusted
 as an authenticated clock. A fresh row can renew only the fact it actually
 reports. A later delta does not renew an expired full inventory baseline.
+The opt-in acknowledged inventory extension below can renew only an
+unexpired, verified reconstruction; its fixed inventory age is separate.
 The example retains a loading boundary until an explicit nonloading menu
 witness and requires a menu witness before world data. It is not an advice
 engine or a complete product admission implementation.
+
+### Incremental game-version profile (unreleased)
+
+The native candidate accepts exactly configured game_version 2.5 or 2.51;
+2.5 remains the example/default. 2.51 is an explicit diagnostic candidate,
+not native ABI attestation. The reference receiver requires --game-version 2.51
+for that connection; default 2.5 rejects it. NCPD provenance game_version
+must equal the envelope and expected connection version. No schema or
+contract version changes, no wildcard, no producer-issued attestation.
+Core must independently verify actual executable, dependency hashes, peer,
+installation/configuration and scoped native compatibility before admission.
+Historical 2.5 physical evidence remains historical; 2.51 is offline only.
+
+### Opt-in NCPD nearby-only candidate 0.2 (unreleased)
+
+`ncpd_poi_nearby_0_2` defaults false (absence equivalent), requires an explicit 2.5/2.51 candidate profile,
+schema 0.03, expanded native profile, context renewal and the existing 0.5 s
+general poll. Enable only with a reviewed compatible consumer. Reuses the
+earlier independent parallel POI diagnostic and its
+`NCPD_PARALLEL_NATIVE_STATE` kind; 0.2 has a deliberately different,
+nearby-only payload and provenance version. Old 0.1 root/last-chance
+receivers must not silently accept it. No current-activity or terminal
+mapping is supplied.
+
+A verified gameplay poll reads at most one World mappin array per four
+seconds of producer update time, no catch-up, no Map fallback, at most
+512 array entries and eight distinct eligible candidates. A best-effort
+5 ms os.clock guard aborts the scan instead of offering a partial positive;
+it cannot interrupt a native getter or bound engine materialization,
+allocation/GC, serialization or scheduling time. No additional poll on
+rapid menu toggles. Default off makes zero extra list calls. Existing native
+stream/budget, inventory and clock contracts are unchanged.
+
+Use only the allowlisted native variants GangWatchVariant,
+HiddenStashVariant and OutpostVariant with DiscoveredPhase and native
+distance <=115 m. These are candidate marker categories, not a proof of
+current activity or a complete census. No undiscovered marker is emitted.
+Select one closest eligible POI only if every inspected array entry is
+valid for selection, and a distinct second candidate is >=35 m farther
+away. Exact duplicate marker observations may collapse; conflicting
+identity/variant/root/distance, incomplete arrays or overflow revoke.
+A completed marker phase does not establish completion and is not emitted
+as a positive. No combat/quest-title/proximity heuristic, last-chance
+root handle, save access, location coordinates, HUD text or game writes.
+
+Positive example payload (synthetic identity):
+
+```json
+{"contract_version":"0.2","generation":1,"sample_seq":1,"availability":"NEARBY","poi_hash":"505","quest_root_status":"ABSENT","variant":"GangWatchVariant","native_mappin_phase":"DiscoveredPhase","distance_m":2.0,"sample_kind":"nearby","mappin_phase_fresh":true,"journal_root_verified":false}
+```
+
+- Nonzero canonical signed Int32 string poi_hash comes from
+  PointOfInterestMappin.GetJournalPathHash. Zero root hash is NOT a
+  rejection. quest_root_status ABSENT means the separate root getter
+  returned zero; UNAVAILABLE means missing/invalid getter; REFERENCED
+  carries a separate optional nonzero canonical quest_hash from
+  GetJournalQuestPathHash, not a verified quest root. Never substitute
+  the tracked quest or a parent folder. journal_root_verified stays false.
+- Optional poi_id is the bounded static Journal entry ID returned by a
+  lookup of the exact POI hash and matching GetEntryHash. Hash-only
+  identity remains usable as a marker witness, not a confirmed catalogue
+  mapping. No localized names, parent state or native quest terminal.
+- Provenance ncpd_parallel_candidate must equal
+  {version:"0.2",generation:<same>,game_version:<same declared version>,
+  terminal_mapping:"NONE",product_admission:"DIAGNOSTIC_ONLY"}.
+- UNAVAILABLE has only contract_version, generation, sample_seq,
+  availability and reason. Reasons READ_FAILED, ENTRY_LIMIT, TIME_BUDGET,
+  PARTIAL, IDENTITY_UNRESOLVED, AMBIGUOUS, NO_ELIGIBLE_MARKER, MENU,
+  WORLD_BOUNDARY. No eligible marker does not imply absence from the
+  game or completion. Repeated read negatives coalesce; fresh positive
+  samples renew. Explicit boundary negative closes that scope; the next
+  actual eligible read opens a new generation (including a negative).
+- Generation starts at 1 per TCP epoch, increments after boundary; sequence
+  starts at 1 and increases exactly once per offered row, no wrap. A failed
+  offer retires the connection. MENU_STATE is offered first; load, tracker
+  detach/restart, unverified world, reconnect and menu invalidate. No native
+  handles retained across polls or generations. The UTC stamp is sampled
+  before the World read using the optional existing source clock.
+- Reference receiver `--ncpd-nearby` admits only this shape. It requires
+  exact epoch/user/run/sequence, current gameplay MENU_STATE with
+  source+receipt age <2 s and positive POI source+receipt age <6 s (or
+  shorter configured receipt TTL). Future/backward positive UTC and
+  malformed/stale/gapped/reordered frames are rejected; negatives revoke
+  immediately and cannot renew. A later actual fresh sample can recover
+  after age expiry; menu/world boundaries require a new generation.
+  Consumer must still independently attest peer/version/install/config
+  and current native lifecycle/backlog/source/freshness before use.
+  Native budget gaps are not repaired by this TCP marker. No CURRENT,
+  engagement, objective success, causal event or NCPD_COMPLETED may be
+  inferred from NEARBY, phase, distance, identity, disappearance or combat.
+
+Earlier physical CP2.5 evidence established an independent discovered
+POI hash with root zero, but not a successful transport of this contract.
+Prior deferred save-backed completion is distinct and unchanged. This
+new bounded producer/consumer delta is validated offline only. A
+source-derived quest tracker presentation seam needs a focused exact
+identity/visibility/active-objective qualification before it can establish
+even presented activity; manual tracking alone is not engagement.
+
+### Opt-in acknowledged current inventory 0.1 (1.3.0 candidate)
+
+`inventory_current_0_1` is false by default (absence is equivalent).
+It requires the enabled CP2.5/schema-0.03 producer and the existing
+0.5 s general / 2 s inventory poll. Both baseline and expanded profiles
+are supported offline. Enable only with a consumer that implements the
+ACK contract below; a legacy acceptance ACK is deliberately insufficient.
+
+The player_transaction_inventory scope is exactly the existing
+(item_id, record_id or empty, item_type or empty, quantity) multiset.
+Do not infer current equipped/stash state, every item property, acquisition
+cause or authoritative absence from unresolved record identities. A
+complete array read has matching counts, no sparse/foreign keys,
+exclusions or truncation, and at most 1024 entries. A missing/failed read
+is never an empty inventory. The producer checks raw string-byte bounds
+and exact encoded size (1 MiB including framing); the compact witness
+is capped at 1024 encoded bytes including LF. An oversize or invalid
+read revokes current context, not a truncated positive.
+
+After a complete initial or recovery INVENTORY_SNAPSHOT, reuse the
+existing actual native GetItemList call and multiset comparison at each
+eligible 2 s inventory poll. On change send INVENTORY_DELTA as before.
+On equality, offer the new INVENTORY_UNCHANGED only when at least
+10 seconds of producer update time have elapsed since the last
+acknowledged inventory sample. Its payload is just
+`{"scope":"player_transaction_inventory","entry_count":49}`.
+No extra native traversal, periodic full snapshot, whole-state hash or
+whole-state JSON serialization is performed on this path. No burst
+catch-up. A due poll samples UTC before the native read (using the
+already available fractional UTC option if enabled); ACK delay cannot
+retimestamp it. These are nominal cadences, not delivery guarantees.
+A new delta renews only the verified resulting state. One pending
+inventory ACK covers all four inventory kinds.
+
+New INVENTORY_UNAVAILABLE payload:
+`{"scope":"player_transaction_inventory","reason":"READ_FAILED"}`.
+Reasons READ_FAILED, PARTIAL, ENTRY_LIMIT, FRAME_LIMIT. This revokes
+the baseline. Repeated failures are coalesced until a new complete
+sync; the producer retries at the existing eligible cadence. If a
+negative cannot be offered, retire the connection or expire the
+consumer state. Ordinary menus and loading revoke inventory; no
+periodic inventory reading while in menus in this mode. A return
+requires a fresh complete sync, at the existing inventory interval
+(no accelerated read after a rapid menu toggle). Ambiguous tracker
+restarts and in-flight inventory boundaries can conservatively retire
+the TCP epoch. No stored inventory or changes to game/save state.
+
+Every inventory frame in the optional chain has
+`provenance.inventory_current_contract`:
+- version "0.1", generation and sequence positive integers <=2147483647,
+  revision 0..2147483647. Counters never wrap. Sequence is the next
+  link in the acknowledged inventory-only chain, not a global frame
+  number or a count of unsuccessful reads.
+- previous_id is the previous accepted inventory message UUID, omitted
+  only for the first frame in the connection. Snapshot sets generation
+  = previous generation + 1 (initial 1), revision=1, root_id and state_id
+  both equal its own message_id.
+- Delta requires the same generation/root and a still valid prior
+  reconstructed state; revision increases by one and state_id becomes
+  its message_id. Unchanged retains generation, root, revision and
+  state_id, has the exact reconstructed entry_count, and advances
+  previous_id/sequence without rebuilding the multiset.
+- Negative uses the current generation (1 if first), revision=0,
+  no root_id or state_id, and advances previous_id/sequence. It cannot
+  carry entries or assert possession. Recovery requires a new
+  complete snapshot generation with the next chain sequence.
+- Session/user/run/connection/scope must remain exact. A new complete
+  root may replace a revoked/expired baseline; it is never a silent
+  historical replay. Ordinary menu/loading revokes validity without
+  discarding the last chain link. A TCP reset clears all chain state.
+
+A consumer must validate and reconstruct atomically BEFORE returning
+the enriched ACK, e.g.
+```json
+{"status":"accepted","message_id":"00000000-0000-4000-8000-000000000002","inventory_current_ack":{"version":"0.1","generation":1,"sequence":1,"revision":1}}
+```
+The producer registers the candidate before SendCommand. Both a
+successful offer and an exact accepted ACK (message_id plus version,
+generation, sequence, revision) are required to advance the anchor;
+this handles synchronous or asynchronous callbacks. A refusal,
+wrong/legacy/late ACK, timeout or ambiguous boundary must not establish
+new state. Existing 256 outstanding ACK / 15 s timeout remain.
+Consumer rejects malformed, duplicate, skipped, mixed-epoch, mismatched
+root/previous/revision, invalid delta or expired chain before ACK,
+and revokes on rejection. No heartbeat or late frame can resurrect
+expired state. On failure use the existing bounded connection recovery.
+
+The reference Python receiver explicitly opts in with
+`--inventory-current`; legacy and tagged inventory frames are not mixed.
+It enforces independent 30 s source UTC and monotonic receipt age
+for this opt-in inventory only, never extending other fact TTLs.
+It rejects future or backward continuation timestamps and does O(1)
+state-reference/count verification for unchanged (no copy/hash).
+This example has no authenticated OS peer or production application
+policy. Real consumers independently enforce actual approved producer,
+peer, identity, ingress, lifecycle and freshness gates (including
+the existing 30 s maximum for current inventory), and recheck them
+before use. ACK alone is not identity/semantic qualification.
+No physical/performance guarantee follows from offline validation.
 
 ### Opt-in current-context renewal 0.1
 

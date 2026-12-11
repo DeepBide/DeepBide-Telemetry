@@ -1,5 +1,21 @@
 # DeepBide-Telemetry changelog
 
+## v1.3.0 — development candidate, not released
+
+- Optional NCPD nearby-only 0.2: independent nonzero POI identity with
+  optional/absent root, bounded World poll and explicit invalidation;
+  no current-activity or completion claim. Default false; offline only.
+- Retain parent inventory scoped physical transport evidence, without
+  treating it as validation of the new NCPD runtime.
+
+- Optional acknowledged INVENTORY_UNCHANGED / INVENTORY_UNAVAILABLE,
+  complete player multiset root and atomic delta chain, no repeated full
+  snapshot or additional native list poll. Default false.
+- Dedicated inventory ACK receipt after reconstruction; bounded source
+  and receipt age, fail-closed lifecycle/recovery and strict compatibility.
+- New standalone consumer tests and focused synthetic cost evidence.
+  No new physical or FPS qualification; v1.2.0 remains stable.
+
 ## v1.2.0 — final candidate prepared 2026-11-28
 
 - Optional fractional UTC source timestamps for renewed BASE and WORLD_TIME;

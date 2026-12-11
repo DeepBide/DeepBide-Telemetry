@@ -1,9 +1,15 @@
-# Install, upgrade and remove DeepBide-Telemetry 1.2.0
+# Install, upgrade and remove DeepBide-Telemetry 1.3.0 candidate
 
-This independent read-only mod is qualified for Cyberpunk 2077 2.5,
+The v1.2.0 parent is qualified within its documented scope for Cyberpunk 2077 2.5,
 Windows x64 (game executable file version 3.0.88.46235), with the
 separately installed dependencies and exact RedSocket 0.5.2 build
-listed in README.md. Do not treat later versions as qualified.
+listed in README.md. The new candidate delta is offline-only; do not
+install into an existing qualified trial without separate approval.
+
+For NCPD development keep the new flag false unless the consumer is
+explicitly compatible with the nearby-only 0.2 contract (`--ncpd-nearby`
+in the reference example). It cannot assert current engagement or terminal
+state. Do not mix with the old private 0.1 root/last-chance diagnostic.
 
 ## Installation and upgrade from 1.0.0
 
@@ -16,8 +22,7 @@ listed in README.md. Do not treat later versions as qualified.
    `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>`. The GitHub
    automatically generated source archive is not the canonical ZIP.
 3. Extract into a temporary directory. Compare member hashes against
-   release-manifest.json. Install or retain exact DeepBide-RedSocket
-   0.5.2 and its documented dependencies. Do not load parallel transport
+   release-manifest.json. Select the exact game-version dependency profile: 2.5 uses DeepBide-RedSocket 0.5.2; 2.51 uses the local experimental 0.5.3-rc.1 pairing, not the legacy fields. For 2.51 require coordinated PRE and owner GO; no native qualification yet. Do not load parallel transport
    versions or telemetry producers.
 4. Replace only the DeepBideTelemetry mod files under
    `bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/` in
@@ -54,6 +59,8 @@ settings. All optional features remain off by default.
 | native_budget_fence_0_1 | false | Requires expanded + renewal + 0.5 s poll |
 | world_time_0_1 | false | Requires enabled producer + schema 0.03 + 0.5 s poll; nominal 1 s clock sampling |
 | source_utc_fractional_0_1 | false | Requires enabled producer + schema 0.03; canonical fractional source UTC before critical reads |
+| ncpd_poi_nearby_0_2 | false | Offline nearby-only candidate; expanded/context renewal, nominal 4 s World scan; reviewed receiver required |
+| inventory_current_0_1 | false | Optional acknowledged inventory chain; existing 0.5/2 s polls; nominal 10 s unchanged witness |
 | journal_verification_0_1 | false | Existing optional Journal verification contract |
 | target_live_contract_0_1 | false | Existing optional live-target contract; target_renewal_seconds=1.0 in earlier tested configuration |
 
@@ -61,7 +68,10 @@ For legacy schema-0.03 consumers, start with baseline and all optional
 flags false. An old consumer may reject WORLD_TIME or fractional
 timestamps: update and review its parser/admission before opting in.
 The public reference receiver supports both timestamp formats and the
-optional world clock. It is a bounded demonstration, not a trusted
+optional world clock. For the new inventory contract enable its explicit
+`--inventory-current` option and enable the producer flag together; do not
+mix legacy/raw acceptance ACKs with the tagged chain. Keep the new flag
+false for all older consumers. It is a bounded demonstration, not a trusted
 peer attestation or production freshness gate.
 
 The final attended 1.2.0 validation used the following config fragment:
