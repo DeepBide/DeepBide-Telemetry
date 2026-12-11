@@ -13,16 +13,34 @@
     "version": "0.1"
   },
   "dependency_mod_sha256": "3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3",
+  "dependency_profiles": {
+    "2.5": {
+      "cet_api": "0.5.2-rc.3",
+      "dll_sha256": "40c76ec43cf56f16ca40d7441e8bdd108d1794b4d52cca00110b57328ec9a245",
+      "mod_sha256": "3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3",
+      "redsocket_version": "0.5.2"
+    },
+    "2.51": {
+      "cet_api": "0.5.2-rc.3",
+      "cet_zip_sha256": "8b7e7b6c2524c17eb4feddfe7a5af48f76fd153b1a7a2fe7a0aca77cf74e2445",
+      "dll_sha256": "9dda899ea3239c4ff89a16992f3f22c23dc6a88fbc5f6eedd56cafb178675406",
+      "mod_sha256": "bb7cd2d7d94df24c0fbf88d2f2d16bf09b978df36c14998973332061fd43d3b6",
+      "native_qualification": "UNVERIFIED",
+      "red4ext_artifact_sha256": "511aa90b2ee652856e8657471f75f0be24b0f5aa82c4a95692e522a789744c17",
+      "redsocket_version": "0.5.3-rc.1",
+      "scope": "LOCAL_EXPERIMENTAL_PAIRING"
+    }
+  },
   "dependency_version": "DeepBide-RedSocket 0.5.2",
   "files": {
     ".gitattributes": "1f188a384f3a7d8e293f83c43a896957fff3e9ff9fc3f752e6d78825f92f65ec",
     ".gitignore": "3ecff643cc3a0fbb283b781db92fc85ad2c045a8f1857b519af80b23781cd594",
     "CHANGELOG.md": "88537ae24380e5084924183705b4255f9c501d06e1b78da640dec875b0e4bdb5",
-    "INSTALL.md": "4f8474f4f3ddf6f57b6c96e1b40ca6d2ee8a754c24d45813fa026b73297a50ab",
+    "INSTALL.md": "2d678c0ba8d6c9a63d804b5e852c26a0fa52dabd410db4c6b0feacaa86e7b5e4",
     "LICENSE": "ff6ff85667b3e057a53c6ecc395e77be8df74dc61f1cb14400089afa7f68faa8",
     "PROTOCOL.md": "51ba7ff5a5b36926db9ef88f979f7b87e32c67bf53045b004d2314449a524c3e",
-    "README.md": "080c4856c0405136301e35a547c5dad685c814b937e27b12dd02745bb00dc846",
-    "RELEASE.md": "04ad0d5f05dca498b56a238ec44d0ed9401354db065a8f5c5d7d9a7aa1fb8972",
+    "README.md": "ba56dcd61a64e4d80f10d5264fe7ae344605023e1ba87ca44eef7ffc9ec97da7",
+    "RELEASE.md": "888e91f84d4a7270e275a5ff1ff598790650d31597f235c49a9efb22a2c19dfb",
     "THIRD_PARTY.md": "2191708e3ac5ea7792947f77be4a6009f86d3a782b68a216438f883eefe168ed",
     "examples/cet_follow.py": "6efacfb4da896fa9635485c846098cf06dbfae1ab8a62a1d9fbd8803a2d72322",
     "examples/expanded_contract.py": "8b1e76368290180d565b15f7a6b4cc1d6e926bd9cbbb455e0241dddb8d91c9cb",
@@ -40,7 +58,7 @@
     "mod/DeepBideTelemetry/native_equipment_25.lua": "7c2583fe9bfd6fa6de0b8acdf417ff1106e66eaf786d370f17bf1955b7f51784",
     "mod/DeepBideTelemetry/native_stash_25.lua": "c2fe16d07e1b5a95a52d60391c0ecf1b79cb740147ac224b8fb5fe96a5b46e0e",
     "mod/DeepBideTelemetry/world_time.lua": "b50d73a3bc1293ed98010dad65eb31c29e2b6e6cd6e1e7b30be79ddc28da3973",
-    "tools/pack.py": "c17e4818c826a600877aef2bab2864f3c2e406e523c2bed3b32d145cdaaf1008"
+    "tools/pack.py": "2ee852e85d061d28b7be59ac877cc5e252af627bdd67fe49356585d99f1ff56a"
   },
   "fractional_source_utc": {
     "config_key": "source_utc_fractional_0_1",
@@ -78,6 +96,7 @@
     "source_and_ingress_ttl_seconds": 30,
     "version": "0.1"
   },
+  "legacy_dependency_fields_scope": "2.5_ONLY",
   "license": "MIT",
   "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
   "native_budget_fence_contract": {

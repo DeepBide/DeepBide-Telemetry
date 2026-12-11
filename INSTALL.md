@@ -22,8 +22,7 @@ state. Do not mix with the old private 0.1 root/last-chance diagnostic.
    `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>`. The GitHub
    automatically generated source archive is not the canonical ZIP.
 3. Extract into a temporary directory. Compare member hashes against
-   release-manifest.json. Install or retain exact DeepBide-RedSocket
-   0.5.2 and its documented dependencies. Do not load parallel transport
+   release-manifest.json. Select the exact game-version dependency profile: 2.5 uses DeepBide-RedSocket 0.5.2; 2.51 uses the local experimental 0.5.3-rc.1 pairing, not the legacy fields. For 2.51 require coordinated PRE and owner GO; no native qualification yet. Do not load parallel transport
    versions or telemetry producers.
 4. Replace only the DeepBideTelemetry mod files under
    `bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/` in

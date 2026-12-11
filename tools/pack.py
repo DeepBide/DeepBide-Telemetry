@@ -96,6 +96,10 @@ def manifest(files):
             "frozen_lua": {n: h for n,h in runtime.items() if n.endswith(".lua")},
             "dependency_version": "DeepBide-RedSocket 0.5.2",
             "dependency_mod_sha256": "3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3",
+            "legacy_dependency_fields_scope": "2.5_ONLY",
+            "dependency_profiles": {
+                "2.5": {"redsocket_version":"0.5.2","mod_sha256":"3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3","dll_sha256":"40c76ec43cf56f16ca40d7441e8bdd108d1794b4d52cca00110b57328ec9a245","cet_api":"0.5.2-rc.3"},
+                "2.51": {"redsocket_version":"0.5.3-rc.1","mod_sha256":"bb7cd2d7d94df24c0fbf88d2f2d16bf09b978df36c14998973332061fd43d3b6","dll_sha256":"9dda899ea3239c4ff89a16992f3f22c23dc6a88fbc5f6eedd56cafb178675406","cet_api":"0.5.2-rc.3","cet_zip_sha256":"8b7e7b6c2524c17eb4feddfe7a5af48f76fd153b1a7a2fe7a0aca77cf74e2445","red4ext_artifact_sha256":"511aa90b2ee652856e8657471f75f0be24b0f5aa82c4a95692e522a789744c17","native_qualification":"UNVERIFIED","scope":"LOCAL_EXPERIMENTAL_PAIRING"}},
             "source_format": "UTF8_LF_CANONICAL_LUA", "zip_creator_system": 3,
             "runtime_tree_sha256": sha(json_bytes(runtime)), "files": hashes}
 

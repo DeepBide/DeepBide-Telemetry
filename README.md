@@ -36,7 +36,11 @@ availability and freshness rules. Optional world time, fractional source UTC,
 BASE recovery provenance and the rotation-aware source-only reader are included.
 This mod does not play the game, write saves, give advice or display a HUD.
 
-## Requirements — exact tested combination
+## CP2.51 local experimental pairing (11 December 2026)
+
+Use the explicit 2.51 diagnostic profile only with the separately prepared DeepBide-RedSocket 0.5.3-rc.1 candidate, CET 1.39.0 and RED4ext f4e4ea7 GitHub Actions artifact. Exact hashes are in dependency_profiles["2.51"] of the manifest. The CET wrapper API remains 0.5.2-rc.3 because its code and contract are unchanged; this is not the native DLL version or an attestation. Do not mix the 2.5 DLL or infer physical compatibility. No new native evidence, installation or release is claimed. The following table and legacy dependency fields refer to the 2.5 parent only.
+
+## Requirements — exact tested historical combination (2.5)
 
 | Component | Version |
 | --- | --- |

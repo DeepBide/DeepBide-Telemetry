@@ -11,6 +11,10 @@ no current activity or terminal inference. Default false, no additional
 service, dependency, save access or broad Journal enumeration. No release. The following 1.2.0 notes are historical retained
 evidence for that exact parent, not certification of this candidate.
 
+## CP2.51 dependency review (11 December 2026)
+
+Cumulative 1.3.0 candidate retains the exact 8f693799 runtime and all contracts. Manifest now pins a separate CP2.51 experimental pairing (RedSocket 0.5.3-rc.1, CET 1.39.0, RED4ext f4e4ea7). Wrapper API unchanged; no native attestation. Historical 2.5 evidence retained, no release or deployment. TweakDB host maintenance is a separate internal component, not bundled.
+
 ## Retained v1.2.0 release notes
 
 Qualification prepared on 28 November 2026. The source branch and
