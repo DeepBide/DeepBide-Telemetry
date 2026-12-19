@@ -5,7 +5,17 @@ independent Python example/tests, packaging tool and documentation. See
 LICENSE. This notice is a scoped technical source-history review, not a
 legal opinion or clearance of rights held by other parties.
 
-## Separately installed dependencies
+## Dependencies for 1.3.0 on Cyberpunk 2077 2.51
+
+Install [CET 1.39.2](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.39.2),
+[RED4ext 1.32.1](https://github.com/WopsS/RED4ext/releases/tag/v1.32.1),
+[redscript 0.5.32](https://github.com/jac3km4/redscript/releases/tag/v0.5.32)
+and [DeepBide-RedSocket 0.5.3](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.3)
+separately. Keep their respective licenses and notices, including the original MIT credit for
+Louis Poirier. For this pairing use the [0.5.3 transport notices](https://github.com/DeepBide/DeepBide-RedSocket/blob/v0.5.3/THIRD_PARTY.md).
+The following older versions and source references document the 1.2.0 development baseline.
+
+## Historical dependency and attribution record (Cyberpunk 2077 2.5)
 
 | Component | Exact tested/required version and use | License and original notice |
 | --- | --- | --- |

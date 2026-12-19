@@ -1,17 +1,26 @@
 # DeepBide-Telemetry for Cyberpunk 2077
 
-**v1.3.0-rc.1 experimental prerelease · MIT · Windows x64**
-
-Historical v1.2.0 qualification prepared on 28 November 2026. The new
-1.3.0 inventory parent has scoped physical transport evidence; this further
-NCPD nearby-only delta has scoped native contract receipt on 2.51; positive nearby semantics were not recorded. See [RELEASE.md](RELEASE.md)
-for the cumulative changes and exact evidence scope; publication status is
-shown on the official GitHub Releases page.
-
 Read-only, opt-in game-state observations for local applications. Build your
 own tools, companion applications, experiments or integrations using a
 documented TCP JSONL protocol. No particular assistant, account, cloud
 service, database or HUD is required.
+
+## 1.3.0 stable · Cyberpunk 2077 2.51 on Windows x64
+
+Use **[DeepBide-RedSocket 0.5.3](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.3)** with the official
+[CET 1.39.2](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.39.2),
+[RED4ext 1.32.1](https://github.com/WopsS/RED4ext/releases/tag/v1.32.1) and
+[redscript 0.5.32](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) downloads.
+Install dependencies separately. The transport requires a compatible Microsoft Visual C++ v14 x64 runtime.
+
+**Set `"game_version": "2.51"` in your local config.json and start the example receiver with
+`--game-version 2.51`.** The disabled template and receiver both default to 2.5.
+For the older game use [Telemetry 1.2.0](https://github.com/DeepBide/DeepBide-Telemetry/releases/tag/v1.2.0)
+and [RedSocket 0.5.2](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.2).
+
+See [INSTALL.md](INSTALL.md) for setup and [RELEASE.md](RELEASE.md) for checks and limits.
+The 2.51 dependency hashes are under `dependency_profiles["2.51"]` in release-manifest.json.
+The RedSocket **mod ZIP** SHA-256 is `89ebad1e2ecefd2d7b1d8def5ec2df12a6870a69e904699c52ecd91da8e6d6e2`.
 
 ## What it provides
 
@@ -28,38 +37,13 @@ when intentionally enabled. Expanded additionally observes scanning,
 quickhacks, dialogues, interactions, Journal, map, shards, Relic, tarot,
 status effects, fast travel, braindance, equipment, stash, police,
 proximity, progression and vehicle witnesses. These rows are a separate
-local CET log stream; they are not additional TCP observations. Optional
+local CET log stream. An experimental native handoff can also carry them over TCP when explicitly enabled. Optional
 Journal and live-target TCP contracts are also supported. Version 1.2.0 includes
 an opt-in current-context renewal contract for consumers that need fresh
 unchanged gameplay readings. See PROTOCOL.md for scoped meaning, explicit
 availability and freshness rules. Optional world time, fractional source UTC,
 BASE recovery provenance and the rotation-aware source-only reader are included.
 This mod does not play the game, write saves, give advice or display a HUD.
-
-## CP2.51 experimental pairing (12 December 2026)
-
-Use the explicit 2.51 diagnostic profile only with the separately prepared DeepBide-RedSocket 0.5.3-rc.1 candidate, CET 1.39.0 and RED4ext f4e4ea7 GitHub Actions artifact. Exact hashes are in dependency_profiles["2.51"] of the manifest. The CET wrapper API remains 0.5.2-rc.3 because its code and contract are unchanged; this is not the native DLL version or an attestation. Do not mix the 2.5 DLL. One scoped native 2.51 session validated startup, transport and shutdown. The following table and legacy dependency fields refer to the 2.5 parent only.
-
-## Requirements — exact tested historical combination (2.5)
-
-| Component | Version |
-| --- | --- |
-| Cyberpunk 2077, Windows x64 | 2.5 (file version 3.0.88.46235) |
-| [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.38.1) | 1.38.1 |
-| [RED4ext](https://github.com/WopsS/RED4ext/releases/tag/v1.31.1) | 1.31.1 |
-| [redscript](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) | 0.5.32 |
-| [DeepBide-RedSocket](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.2) | 0.5.2 (RC3 runtime build) |
-| [Microsoft Visual C++ v14 x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) | compatible runtime for the transport |
-| [Python](https://www.python.org/) | 3.11+ only for the optional example and packer |
-
-Install dependencies separately. This release does not bundle them.
-Use the stable 0.5.2 transport mod ZIP (SHA-256
-3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3). It contains the same four runtime files as 0.5.2-rc.3.
-Its tested DLL SHA-256 is
-40c76ec43cf56f16ca40d7441e8bdd108d1794b4d52cca00110b57328ec9a245.
-Verify all four transport runtime files against its release manifest.
-The original RedSocket and arbitrary other versions are not interchangeable.
-A matching wrapper version string is not proof of DLL identity.
 
 ## Install and run locally
 
@@ -80,13 +64,13 @@ A matching wrapper version string is not proof of DLL identity.
    ends. Stop it with Ctrl+C. If the port is in use, use another port and set
    the same value in the configuration; never stop an unrelated service.
 4. In the installed mod directory, copy config.example.json to config.json.
-   Set game_version to "2.51" for this pairing (the template defaults to 2.5). The template is disabled by default. Replace both UUID placeholders with
+   Set `"game_version": "2.51"` for this release. The template is disabled by default. Replace both UUID placeholders with
    valid canonical lowercase UUIDs; choose a persistent local user label and
    a logical run label (PowerShell: `[guid]::NewGuid().ToString()`, twice).
    These are local correlation IDs, not credentials. Keep host 127.0.0.1,
    native_candidate_profile "baseline" and optional flags false for the
     baseline profile. For the advanced profile, set native_candidate_profile
-    to "expanded". The final attended advanced test also set
+    to "expanded". A historical advanced test also set
     journal_verification_0_1 and target_live_contract_0_1 to true and
     target_renewal_seconds to 1.0. Keep the remaining timing defaults. Set
    native_candidate_25 to true only when ready to share observations with
@@ -105,16 +89,16 @@ stop only your own receiver, remove only the DeepBideTelemetry directory,
 and restore your prior backups if needed. Remove RedSocket separately only
 if no other installed mod needs it, following its own instructions.
 
-### Optional nearby NCPD marker (1.3.0 candidate)
+### Optional nearby NCPD marker (1.3.0)
 
 Enable `ncpd_poi_nearby_0_2=true` only with the expanded current-context
 profile and a reviewed compatible consumer (`--ncpd-nearby` in the reference
 example). A nonzero discovered POI identity is independent of an optional
 quest root. At most one bounded World marker array every four seconds; no
 Map fallback, no extra service. NEARBY is not CURRENT or completed.
-See PROTOCOL.md for limits and expiry. Default false. Native contract receipt verified; positive nearby semantics not independently observed.
+See PROTOCOL.md for limits and expiry. Default false. New delta offline only.
 
-### Optional acknowledged inventory renewal (1.3.0 candidate)
+### Optional acknowledged inventory renewal (1.3.0)
 
 Set `inventory_current_0_1=true` only with a consumer that implements the
 new atomic inventory ACK contract. It reuses the existing 2-second native
@@ -124,7 +108,7 @@ unchanged. No additional native list read, full-state hash or periodic full
 snapshot. Invalid reads revoke the scope, not imply missing possessions.
 The new reference receiver supports `--inventory-current`; older consumers
 must keep the flag false. See PROTOCOL.md for chain and expiry details.
-The 2.51 trial validated 28 inventory acknowledgements; no new FPS or endurance qualification.
+See [release notes](RELEASE.md) for in-game observations and limits on ACK evidence.
 
 ### Opt-in current-context renewal (1.2.0)
 
@@ -146,7 +130,7 @@ host/port and other settings from the template:
 }
 ```
 
-This is the optional expanded configuration fragment exercised in the final
+This is the optional expanded configuration fragment exercised in the 1.2.0
 attended trial, not a complete configuration file. Each new flag is false
 by default; omission is equivalent to false. Enable only the features your
 consumer explicitly supports. WORLD_TIME is a new optional TCP type; older

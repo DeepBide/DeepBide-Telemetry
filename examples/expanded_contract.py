@@ -237,6 +237,36 @@ def _inventory_payload(kind,status,d):
             if ref:_static_ref(ref)
 
 
+def validate_progression_stats(p: dict) -> dict | None:
+    """Handoff sidecar only. Candidate row, timestamps and identity are checked by the caller."""
+    _require(isinstance(p,dict) and isinstance(p.get("row"),dict),"STAT_PAYLOAD")
+    row=p["row"]
+    if p.get("contract_version") not in {"0.3","0.4"} or row.get("kind")!="PROGRESSION":
+        _require("progression_stats" not in p,"STAT_SCOPE")
+        return None
+    stats=p.get("progression_stats")
+    _require(isinstance(stats,dict) and set(stats)=={"source","level","street_cred"}
+             and stats["source"]=="gameStatsSystem.GetStatValue","STAT_SOURCE")
+    # The legacy outer availability describes the perk surface, never stat success.
+    _require(row.get("source")=="PlayerDevelopmentSystem.GetDevelopmentData"
+             and (row.get("availability")=="OBSERVED" or
+                  (row.get("availability")=="UNKNOWN" and
+                   row.get("reason") in ("PERKS_PARTIAL","MODERN_PERK_SOURCE_UNAVAILABLE"))),"STAT_ROW")
+    basis=p.get("source_time_basis")
+    _require(basis in ("PRE_READ_LOWER_BOUND","UNQUALIFIED"),"STAT_BASIS")
+    for key,lower in (("level",1),("street_cred",0)):
+        field=stats[key]
+        _require(isinstance(field,dict),"STAT_FIELD")
+        if field.get("availability")=="UNKNOWN":
+            _require(set(field)=={"availability"},"STAT_NEGATIVE")
+        else:
+            _require(set(field)=={"availability","value"} and field["availability"]=="OBSERVED"
+                     and _integer(field["value"],lower,100),"STAT_VALUE")
+            _require(basis=="PRE_READ_LOWER_BOUND" and isinstance(p.get("source_sample_utc"),str)
+                     and len(p["source_sample_utc"])==24,"STAT_UNBOUNDED")
+    return stats
+
+
 def validate_candidate(row: dict) -> dict:
     _require(isinstance(row,dict),"ROW_TYPE")
     required={"contract","kind","source","generation","sequence","elapsed_ms","availability","data","producer_session"}

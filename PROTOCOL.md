@@ -1,6 +1,6 @@
 # DeepBide-Telemetry wire guide
 
-Version 1.3.0-rc.1 experimental prerelease for Cyberpunk 2077 2.51. The game producer
+Version 1.3.0 for Cyberpunk 2077 2.51. The game producer
 does not depend on a particular consumer, assistant, database or HUD. No game
 version, dependency binary or producer identity is authenticated by this
 protocol alone. The example is for a local developer, not an approved deployment.
@@ -18,7 +18,7 @@ Do not log raw frames, UUIDs, item/entity identifiers or game text by default.
 
 Each observation has these fields:
 
-- schema_version: "0.03"; game_id: "cyberpunk-2077"; game_version: "2.5"
+- schema_version: "0.03"; game_id: "cyberpunk-2077"; game_version: "2.51" (legacy default "2.5")
 - message_id, session_id, user_id, run_id: canonical lowercase UUID strings.
   A message ID identifies the offered frame; session_id identifies a TCP epoch.
   User/run IDs are local correlation labels, not accounts or credentials.
@@ -119,19 +119,19 @@ The example retains a loading boundary until an explicit nonloading menu
 witness and requires a menu witness before world data. It is not an advice
 engine or a complete product admission implementation.
 
-### Incremental game-version profile (experimental prerelease)
+### Incremental game-version profile
 
 The native candidate accepts exactly configured game_version 2.5 or 2.51;
-2.5 remains the example/default. 2.51 is an explicit diagnostic candidate,
+2.5 remains the example/default. 2.51 is an explicit profile,
 not native ABI attestation. The reference receiver requires --game-version 2.51
 for that connection; default 2.5 rejects it. NCPD provenance game_version
 must equal the envelope and expected connection version. No schema or
 contract version changes, no wildcard, no producer-issued attestation.
-Core must independently verify actual executable, dependency hashes, peer,
+Consumers must independently verify actual executable, dependency hashes, peer,
 installation/configuration and scoped native compatibility before admission.
-Historical 2.5 physical evidence remains historical; 2.51 has scoped native startup, gameplay transport and shutdown evidence.
+See [release notes](RELEASE.md) for the scope of in-game checks on 2.51.
 
-### Opt-in NCPD nearby-only candidate 0.2 (experimental prerelease)
+### Opt-in NCPD nearby-only candidate 0.2
 
 `ncpd_poi_nearby_0_2` defaults false (absence equivalent), requires an explicit 2.5/2.51 candidate profile,
 schema 0.03, expanded native profile, context renewal and the existing 0.5 s
@@ -212,15 +212,15 @@ Positive example payload (synthetic identity):
 Earlier physical CP2.5 evidence established an independent discovered
 POI hash with root zero, but not a successful transport of this contract.
 Prior deferred save-backed completion is distinct and unchanged. This
-new bounded producer/consumer delta has scoped native receipt on 2.51, not independent positive nearby qualification. A
+new bounded producer/consumer delta is validated offline only. A
 source-derived quest tracker presentation seam needs a focused exact
 identity/visibility/active-objective qualification before it can establish
 even presented activity; manual tracking alone is not engagement.
 
-### Opt-in acknowledged current inventory 0.1 (1.3.0 candidate)
+### Opt-in acknowledged current inventory 0.1 (1.3.0)
 
 `inventory_current_0_1` is false by default (absence is equivalent).
-It requires the enabled CP2.5/schema-0.03 producer and the existing
+It requires the enabled CP2.5/2.51/schema-0.03 producer and the existing
 0.5 s general / 2 s inventory poll. Both baseline and expanded profiles
 are supported offline. Enable only with a consumer that implements the
 ACK contract below; a legacy acceptance ACK is deliberately insufficient.
@@ -440,7 +440,7 @@ data is uploaded by these tools.
 
 ## Optional world clock contract 0.1
 
-`world_time_0_1` defaults to false. It requires the enabled CP2.5
+`world_time_0_1` defaults to false. It requires the enabled CP2.5/2.51
 producer, schema 0.03 and the existing nominal 0.5 s poll. It is independent
 of the expanded native budget, works in both baseline and expanded
 profiles, and does not change the four-signal BASE recovery fence.
@@ -557,7 +557,7 @@ low latency. The source path has Windows SQLite/LuaJIT offline fixture evidence 
 scoped actual CET binding/transport evidence (README). No universal timing
 or FPS guarantee follows. Preserve all freshness gates.
 
-## Expanded profile: supported local observation stream (not TCP)
+## Expanded profile · local diagnostic log independent of the optional TCP handoff
 
 Both profiles were physically tested on the documented runtime pairing. Expanded is opt-in; see README for scope, evidence and configuration.
 
@@ -679,3 +679,71 @@ with the matching configured port (e.g. --port 20770). The example opens
 Stop with Ctrl+C. Configure idle-timeout above the producer heartbeat period.
 Use newly generated local UUIDs; do not paste existing personal config into
 reports. This is a review package, not an instruction to activate it now.
+
+## Experimental native handoff 0.1
+
+This **experimental, disabled-by-default** extension of the *same* TCP 0.03 Observation stream bridges the already-existing 0.3 native candidate rows. It is not a new game sensor, a new port, or a consumer policy. The original CANDIDATE_JSON CET diagnostic rows remain unchanged; Consumers must never treat the CET log as a current product source.
+
+Enable only with a compatible receiver and `native_product_handoff_0_1=true`, `native_candidate_25=true`, `native_candidate_profile="expanded"`, `context_renewal_0_1=true`, `native_budget_fence_0_1=true`, `source_utc_fractional_0_1=true`, `poll_interval_seconds=0.5`, schema 0.03 and declared game version 2.5/2.51. Missing/false = no new frames.
+
+Additional observation_type: `NATIVE_CANDIDATE_HANDOFF`, emitted to the **existing** 127.0.0.1:20770 TCP receiver, with ordinary source/identity/message UUID/ACK window and immutable producer TCP epoch. Payload keys: `contract_version:"0.1"`, `row` (unchanged exact `cp25-native-candidate/0.3` validated shape), `emitted_utc` (must equal outer timestamp), `source_time_basis` (`PRE_READ_LOWER_BOUND` or `UNQUALIFIED`), optional `source_sample_utc` (required only for PRE_READ). Provenance `native_handoff` has exact `version:"0.1"`, `candidate_contract:"cp25-native-candidate/0.3"`, `producer_session`, `generation`, `sequence`, `source_time_basis`, `product_admission:"REVIEW_ONLY"`. Outer source is unchanged `chumpilot.cet`. No new service, receiver port, credentials, or TCP schema version. Ordinary exact message_id ACK/timeout/reset is reused: it proves *receipt of a frame*, not semantic accuracy or physical peer identity.
+
+A conservative **source-time lower bound**, captured immediately *before* a synchronous native scheduled getter, is available for seven exact row kinds: EQUIPMENT_AREA, STATUS_EFFECTS, POLICE_PHASE, PROGRESSION, TAROT_COLLECTION, RELIC_PROGRESS, PROXIMITY. The source clock is requested once before that existing poll step, never retrospectively applied to queued callback events, earlier equipment item work, stash chunks, item references, dialogue/quickhack/braindance events, scanner events, or world/Journal callbacks. When the clock is unavailable/nonfractional or the row is not a direct getter, source time is **UNQUALIFIED**. `emitted_utc` is never evidence of when the native value was originally obtained. No source stamp is manufactured from elapsed_ms or host receive time. A direct stamp before the native read proves only a conservative lower bound (not exact getter completion UTC or a content identity).
+
+The optional reference consumer `examples/receiver.py --game-version 2.51 --native-handoff` reuses `expanded_contract.validate_candidate` and `CandidateReplay`: exact 0.3 status/reason/source/payload rules, native producer session/generation/contiguous sequence/elapsed_ms, completion linkage, root linkage and negative/gap. It cross-checks the TCP session, exact handoff metadata, source UTC <= emitted UTC <= receiver UTC, and **both** source/ingress ages <6 s; rejects stale, future, mismatched and malformed rows. SOURCE_GAP marks the review evidence incomplete until a new explicit generation starts. Unknown/absent/unavailable are **not positive facts**. The receiver reports only aggregate counts and bounded last receipt metadata, never stores/promotes raw values to current facts. It rejects the additional type by default; the product Core receiver must explicitly implement its own reviewed acceptance, OS peer/transport binding and scoped RunState projection. No alias to BASE, NCPD, private SQLite or application UX. Existing Base/Inventory/NCPD/WorldTime contracts and cadence remain unchanged when disabled.
+
+The 0.3 progression data exposes attributes, points, skills and bounded modern perks with independent availability/completeness; **character level is not established by this reader**. `complete` is perk-surface completeness, not total character completeness. Equipment and stats contain nested field availability and static reference limitations. Dialogue choices/index, scanner/quickhacks, braindance, map/Journal, proximity and other row families retain their existing typed raw/UNKNOWN semantics. Buffered stash header + ordered chunk atomicity must be reconstructed by the existing expanded host before use, not inferred from receiving a single header. A review-only ACK does not license advice, task execution, generic entity completion, product Beta, or all 22 families as fresh.
+
+## Source witnesses 0.2
+
+The previously accepted opt-in `native_product_handoff_0_1`, Observation TCP schema `0.03`, native row contract `cp25-native-candidate/0.3`, diagnostics and source identity remain backward compatible. The new `native_product_witness_0_2` flag defaults **false** and is accepted only when `native_product_handoff_0_1=true` with its existing expanded, renewal, budget-fence and fractional source UTC requirements. No new port, socket, sensor, DLL, cache, save access, native getter or increased native poll cadence. The existing native 24-row/s budget still applies. The 0.2 producer emits the SAME `NATIVE_CANDIDATE_HANDOFF` observation type but sets `payload.contract_version="0.2"` and `provenance.native_handoff.version="0.2"`; a 0.1-only consumer MUST reject it, never silently reinterpret it as 0.1. Exact row fields/status/reason/generation/sequence remain 0.3. Every new handoff still uses the existing per-message ACK and disconnect/reconnect epoch; ACK means frame receipt, not source truth.
+
+**Witness classes, with mutually exclusive fields and semantics:**
+
+| source_time_basis | Timestamp field | Eligible source | What it proves / must not imply |
+| --- | --- | --- | --- |
+| `PRE_READ_LOWER_BOUND` | `source_sample_utc` | Seven 0.1 direct scheduled getters plus new fresh `EQUIPMENT_ITEM` item readback, `TRACKED_ROOT_STATE` and `ROOT_JOURNAL_READBACK` native root read, `MANUAL_MAPPIN` scheduled read and `VEHICLE_NATIVE` mount/driver/speed read | UTC sampled **before the corresponding actual native getter**. Only this narrow row/readback can be tested for source-age <6 s; nested availability and identity still govern each field. No generic current state. |
+| `CALLBACK_AFTER_EVENT_UPPER_BOUND` | `callback_observed_utc` | Existing ObserveAfter scanner, quickhack, dialogue, choice/index, BD, Journal, shard, effects, life, interactions, device, selected map, travel and collection callbacks | UTC sampled at callback handler entry **after** the native event. An **upper bound** on the event occurrence, NOT a pre-event lower bound, native event creation UTC, current-state refresh, completion or causality. Event history only; receiver never sets `source_fresh` for it. |
+| `SNAPSHOT_SOURCE_LOWER_BOUND` | `source_sample_utc` | Stash header and all its chunks from one actual `readInventoryState` / `GetItemList` call | UTC sampled before the original scoped inventory read. Original timestamp and snapshot_id propagate unchanged through deferred chunks, **never retimed** at later sends. May be older than 6 s at final chunk: preserve historical accounting, but **not current**. Require matching header, ID, same generation/source UTC, exact contiguous starts, final flag and count; reject orphan/mixed/partial as atomic current state. One header alone is never a full inventory. |
+| `UNQUALIFIED` | None | Clock unavailable/nonfractional, queued static references, pending device readbacks, other unqualified/native-unknown rows, and any source without independent bound | No timestamp invented from emitter time, receiver time, game `elapsed_ms`, saved item cache, CET log, or callback. Preserve typed values/UNKNOWN for review only. |
+
+The old seven direct kinds are `EQUIPMENT_AREA`, `STATUS_EFFECTS`, `POLICE_PHASE`, `PROGRESSION`, `TAROT_COLLECTION`, `RELIC_PROGRESS`, `PROXIMITY`. The new direct readbacks are `EQUIPMENT_ITEM`, `TRACKED_ROOT_STATE`, `ROOT_JOURNAL_READBACK`, `MANUAL_MAPPIN`, `VEHICLE_NATIVE`. A native root status is only a typed raw readback; NCPD engagement, completion and narrative outcomes remain UNKNOWN without independent evidence. `VEHICLE_NATIVE.speed_native` has unqualified units; `driver` has per-field availability. `EQUIPMENT_ITEM` retains exact area/index/identity/readback and its independently bounded stats/parts; some nested dynamic properties and instance mods may still be UNKNOWN. Existing selected-map callback data is event-only. Do not equate STATIC_RECORD_REFERENCES with acquisition or possession, STASH presence with player-inventory location, or inventory deltas with causal provenance.
+
+**Field coverage and limits (22-family product plan):** This delta does not declare 22 families fully refreshed. Progression contains attributes, points, skills, perks and independent complete/availability fields; its `complete` flag means modern perk coverage, **not character level or whole-character completeness**. No accredited current character-level getter was found in the reused 0.3 reader; do not infer from perks or claimed game API names. Equipment and static quality are distinct; dialogue selection/choices, scanner, quickhack, braindance, Journal events/visits, interactions, shards, tarot trigger, relic device trigger, NPC/quest link, death/resurrection and travel offer typed historical witnesses where observed, **not continually renewable current states**. Nearby proximity remains bounded to the existing native 10 m candidate scope (not world census). T20 NPC-to-quest relation remains positive only with exact native identity/link; T22 never treats correlated inventory deltas as proof of where an item came from. For each undecidable field, Core must keep UNKNOWN and not promote summaries or absent markers to positives.
+
+**Receiver contract:** `examples/receiver.py --game-version 2.51 --native-handoff --native-witness` is a standalone *review* receiver; it supports both 0.1 and 0.2 explicitly. Missing `--native-witness` rejects 0.2. It validates strict payload/provenance keys, matching TCP producer session, 0.3 row validation and replay (generation, contiguous sequence, elapsed, cross-event links, source gaps, negative statuses), `source<=emitted<=ingress` and <6 s *ingress* bound. Current direct 0.2 sources also require source-age <6 s. Deferred stash chunks may carry older source UTC without disconnect; their source-age at final assembly determines review freshness (not product admission). Event timestamps are **only upper bounds** and can never count as source-fresh state. Only bounded metadata/counters, no raw candidate values, are retained by this example. The exact preexisting NativeStreamHost/StashReplay remains the place for any richer atomic consumer. Core independently owns its ObservationTCPServer, OS peer/transport binding, admission, RunState, expiry/revocation, semantics and advice; the producer does not grant LIVE status.
+
+**Renewal and cost:** nominal 0.5 s main poll does NOT mean 0.5 s per equipment item, progression, manual map, Journal root, selected map, event callback, or stash. Item readback cycles pre-existing equipment slots; progression rotates among scheduled jobs; stash is read at its pre-existing >=30 s cadence then chunked. Source-age <6 s is a *necessary* freshness test, NOT a guarantee that every field is available continuously. The delta only adds optional UTC sampling before existing direct reads / at callback entry / before one stash read, without any native getters, additional streaming service, or raised 24-row/s budget. Extra timestamp overhead and source ABI/quality/FPS remain physically **UNVERIFIED**. New native 2.51 integrated evidence, OS-peer composition, Core 0.2 intake and product completeness require separately authorized integrated validation.
+
+**Offline regressions:** `py -3.11 -B -m unittest discover -s . -p 'test_*.py' -q` under `examples`, including `test_native_witness.py` with LuaJIT2.1 `lupa.luajit21` source execution, exact 0.1 receiver regression, mixed-version and timestamp forgery rejection, callback upper bound, item source read bound, stash atomicity and deliberate deferred-source expiry. No physical game file or private data is part of the packages.
+
+## Native handoff 0.3
+
+0.3 is **opt-in review only**. Default files do not activate it. Enable `native_product_witness_0_3` only with the existing `native_product_witness_0_2` and `native_product_handoff_0_1` qualified profile; its existing requirements still apply. The selected `NATIVE_CANDIDATE_HANDOFF` envelope and its provenance both declare `0.3`. TCP, peer ownership, row budget, and independent Core admission remain separate. The sealed 0.1 and 0.2 envelopes remain valid for their original inputs; 0.1 or 0.2 alone must reject 0.3 instead of interpreting its additional payload.
+
+### Progression and source time
+
+The existing `cp25-native-candidate/0.3` row schema and diagnostic stream are not supplanted. For `PROGRESSION` in the envelope 0.3, the separately typed `progression_stats` identifies `gameStatsSystem.GetStatValue` and carries two independent availability fields `level` and `street_cred`. Each is either `{"availability":"UNKNOWN"}` or `{"availability":"OBSERVED","value":N}`, with exact integer domains 1–100 and 0–100 respectively. Missing, invalid, nonintegral or unbounded values stay unknown. Legacy perk completeness does not attest or invalidate an otherwise qualified independent stat. The pre-read UTC bound covers the actual read, never queue drain or callback time. No XP inference, setters, or general claims about character progression.
+
+Use `python examples/receiver.py --game-version 2.51 --native-handoff --native-witness --native-witness-03`
+to try the reference receiver. Signature and fixture checks do not certify every in-game field.
+
+## Experimental native handoff 0.4
+
+Cumulative opt-in, OFF by default. Outer handoff/provenance version is `0.4`, inner row and BASE/TCP are unchanged. No live mode switch. Peer binding, semantic expiry and product admission still belong to the consumer. This producer and the reference receiver do not make product facts.
+
+`residual_witness` is a sibling of `row`, not a new observation type. Its exact routes and data are checked in `examples/residual_*.py` (source ZIP). The common exact fields are `kind, source, status, data`, one fractional UTC witness, and a reason only for a typed nonpositive result. A fresh synchronous read shares the carrier's pre-read UTC; a deferred camera read carries its own lower bound and exact completion link. For a qualified scan the separate read is at or after the callback bound. A shard event carries the same upper bound as the original callback, never a state-read time. Missing/unavailable/partial cannot be promoted. The reference receiver validates these as review metadata only, without adding facts.
+
+| Carrier | Residual witness |
+| --- | --- |
+| PROGRESSION | V_STATS |
+| TAROT_COLLECTION | ACTIVE_QUEST_CENSUS (independent active-only GetQuests) |
+| POLICE_PHASE | POLICE_LOCATION_KNOWLEDGE (raw unaware Boolean) |
+| STATUS_EFFECTS | PLAYER_BURNING (only if the ordinary list is unavailable/incomplete) |
+| SCANNED_TARGET / DEVICE_READBACK | CAMERA_ID_STATE_READBACK |
+| SHARD_STATE | SHARD_ANIMATION_EVENT |
+
+Forward hints can prioritize fresh reads of existing sources under the same budget; never resend an old cached value as a fresh read. Existing ring, budget barriers, time basis, BASE fence, loss accounting and independent consumer policy still apply.
+
+See [INSTALL.md](INSTALL.md) for matching producer and receiver options and
+[RELEASE.md](RELEASE.md) for the limits of the in-game evidence.

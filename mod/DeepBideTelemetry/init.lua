@@ -45,6 +45,7 @@ local loadingRecoveryTracker = false
 local loadingRecoverySamples = 0
 local loadingProgressUnknown = false
 local nativeCandidate25 = nil
+local nativeProductOffer = nil  -- assigned only after sendObservation is defined
 local worldClock = nil
 local ncpdPoi = {generation=0,sequence=0,opened=false}
 local fractionalUtcFailed = false
@@ -215,6 +216,33 @@ local function loadConfig()
       error("target live contract requires schema 0.03 and finite positive target_renewal_seconds")
     end
   end
+  if decoded.native_product_handoff_0_1 ~= nil and type(decoded.native_product_handoff_0_1) ~= "boolean" then
+    error("invalid boolean config field: native_product_handoff_0_1")
+  end
+  if decoded.native_product_handoff_0_1 == true and (decoded.native_candidate_25 ~= true
+      or decoded.native_candidate_profile ~= "expanded" or decoded.context_renewal_0_1 ~= true
+      or decoded.native_budget_fence_0_1 ~= true or decoded.source_utc_fractional_0_1 ~= true
+      or (decoded.poll_interval_seconds or 0.5) ~= 0.5 or decoded.schema_version ~= "0.03") then
+    error("native product handoff requires current expanded bounded-source profile")
+  end
+  if decoded.native_product_witness_0_2 ~= nil and type(decoded.native_product_witness_0_2) ~= "boolean" then
+    error("invalid boolean config field: native_product_witness_0_2")
+  end
+  if decoded.native_product_witness_0_2 == true and decoded.native_product_handoff_0_1 ~= true then
+    error("native witness 0.2 requires the reviewed handoff 0.1 profile")
+  end
+  if decoded.native_product_witness_0_3 ~= nil and type(decoded.native_product_witness_0_3) ~= "boolean" then
+    error("invalid boolean config field: native_product_witness_0_3")
+  end
+  if decoded.native_product_witness_0_3 == true and decoded.native_product_witness_0_2 ~= true then
+    error("native witness 0.3 requires the reviewed witness 0.2 profile")
+  end
+  if decoded.native_product_witness_0_4 ~= nil and type(decoded.native_product_witness_0_4) ~= "boolean" then
+    error("invalid boolean config field: native_product_witness_0_4")
+  end
+  if decoded.native_product_witness_0_4 == true and decoded.native_product_witness_0_3 ~= true then
+    error("native witness 0.4 requires the reviewed witness 0.3 profile")
+  end
   return decoded
 end
 
@@ -288,13 +316,20 @@ local function initializeNativeCandidate25()
   local ok, result = pcall(function()
     local candidate = require("native_candidate_25")
     local equipment = require("native_equipment_25")
-    local reader = candidate.new(function(row)
+    local reader = candidate.new(function(row,sourceBound,witnessBasis,progressionStats,legacyWitness,residualWitness)
       row.producer_session = sessionId
       local encoded = stableJson(row)
       if type(encoded) ~= "string" or #encoded > 32768 then return false end
+      local offered = true
+      if config.native_product_handoff_0_1 == true then
+        offered = nativeProductOffer ~= nil and nativeProductOffer(row,sourceBound,witnessBasis,progressionStats,legacyWitness,residualWitness) == true
+      end
+      -- Preserve the existing opt-in diagnostic log; TCP is separate and versioned.
       log("CANDIDATE_JSON=" .. encoded)
-      return true
-    end,equipment)
+      return offered
+    end,equipment,config.native_product_handoff_0_1 == true and sourceTimestampUtc or nil,
+      config.native_product_witness_0_2 == true, config.native_product_witness_0_3 == true,
+      config.native_product_witness_0_4 == true)
     reader:register()
     log("READY_CANDIDATE_CONTRACT=cp25-native-candidate/0.3")
     return reader
@@ -386,6 +421,14 @@ local function sendObservation(observationType, payload, method, deduplicate, st
     envelope.provenance.ncpd_parallel_candidate = {
       version="0.2",generation=payload.generation,game_version=config.game_version,
       terminal_mapping="NONE",product_admission="DIAGNOSTIC_ONLY"
+    }
+  end
+  if observationType == "NATIVE_CANDIDATE_HANDOFF" then
+    envelope.provenance.native_handoff = {
+      version=payload.contract_version, candidate_contract="cp25-native-candidate/0.3",
+      producer_session=sessionId, generation=payload.row.generation,
+      sequence=payload.row.sequence, source_time_basis=payload.source_time_basis,
+      product_admission="REVIEW_ONLY"
     }
   end
   -- Stamp only the actual fresh BASE read, at its offer boundary. MENU_STATE
@@ -494,6 +537,67 @@ local function sendObservation(observationType, payload, method, deduplicate, st
   if liveTarget then targetBaselinePending = false end
   if liveJournal then journalBaseline[observationType] = false end
   return true
+end
+
+-- An expanded row remains diagnostic unless the receiver validates this exact
+-- versioned, peer-bound TCP handoff and Core separately admits the source.
+-- The source bound is sampled BEFORE the synchronous native poll. Buffered
+-- callbacks/stash/refs deliberately carry no source-time assertion.
+nativeProductOffer = function(row,sourceBound,witnessBasis,progressionStats,legacyWitness,residualWitness)
+  if not connected or not config or config.native_product_handoff_0_1 ~= true then return false end
+  local emittedAt = sourceTimestampUtc()
+  local bounded = type(sourceBound)=="string" and #sourceBound==24
+      and type(emittedAt)=="string" and #emittedAt==24 and sourceBound<=emittedAt
+  local extended = config.native_product_witness_0_2 == true
+  local scoped = config.native_product_witness_0_3 == true
+  local residual = config.native_product_witness_0_4 == true
+  local basis = "UNQUALIFIED"
+  if bounded then
+    if extended then
+      if witnessBasis=="PRE_READ_LOWER_BOUND" or witnessBasis=="SNAPSHOT_SOURCE_LOWER_BOUND"
+          or witnessBasis=="CALLBACK_AFTER_EVENT_UPPER_BOUND" then basis=witnessBasis end
+    else basis="PRE_READ_LOWER_BOUND" end
+  end
+  local payload = {
+    contract_version=residual and "0.4" or (scoped and "0.3" or (extended and "0.2" or "0.1")),
+    row=row,emitted_utc=emittedAt,
+    source_time_basis=basis
+  }
+  if basis=="CALLBACK_AFTER_EVENT_UPPER_BOUND" then payload.callback_observed_utc=sourceBound
+  elseif basis~="UNQUALIFIED" then payload.source_sample_utc=sourceBound end
+  if scoped and row.kind=="PROGRESSION" then
+    -- A regressed/absent clock never turns a recovered getter into a fact.
+    if basis=="PRE_READ_LOWER_BOUND" and type(progressionStats)=="table" then
+      payload.progression_stats=progressionStats
+    else
+      payload.progression_stats={
+        source="gameStatsSystem.GetStatValue",
+        level={availability="UNKNOWN"}, street_cred={availability="UNKNOWN"}
+      }
+    end
+  end
+  if scoped and basis=="PRE_READ_LOWER_BOUND"
+      and (row.kind=="TRACKED_ROOT_STATE" or row.kind=="PROXIMITY")
+      and type(legacyWitness)=="table" and type(legacyWitness.source_sample_utc)=="string"
+      and #legacyWitness.source_sample_utc==24 and type(emittedAt)=="string" and #emittedAt==24
+      and legacyWitness.source_sample_utc<=emittedAt then
+    payload.legacy_witness=legacyWitness
+  end
+  if residual and type(residualWitness)=="table" then
+    local sample=residualWitness.source_sample_utc
+    local callback=residualWitness.callback_observed_utc
+    local compatible=(sample~=nil and callback==nil and (basis~="CALLBACK_AFTER_EVENT_UPPER_BOUND"
+        or row.kind=="SCANNED_TARGET"))
+        or (sample==nil and callback~=nil and basis=="CALLBACK_AFTER_EVENT_UPPER_BOUND" and callback==sourceBound)
+    local stamp=sample or callback
+    if compatible and type(stamp)=="string" and #stamp==24
+        and type(emittedAt)=="string" and #emittedAt==24 and stamp<=emittedAt then
+      payload.residual_witness=residualWitness
+    end
+  end
+  return sendObservation("NATIVE_CANDIDATE_HANDOFF",payload,
+    "NativeCandidate25 versioned exact row; source/event/snapshot witness scope is explicit",
+    false,"native-handoff",emittedAt) == true
 end
 
 -- Reuse the earlier CP2.5 parallel POI diagnostic's marker identity,
@@ -1382,6 +1486,9 @@ local function observeInventoryCurrent(player, isMenu)
   end
   local ok, failed = sendObservation(kind,payload,method,false,"inventory-current",observedAt,
     {entries=state.entries,sample_at=sampleAt})
+  if ok and kind=="INVENTORY_DELTA" and config.native_product_witness_0_4==true and nativeCandidate25 then
+    pcall(nativeCandidate25.hint04,nativeCandidate25,"inventory",payload.changes)
+  end
   if not ok and connected then
     if failed == "FRAME_LIMIT" then negative("FRAME_LIMIT") else requestSocketReset() end
   end
@@ -1594,7 +1701,7 @@ local function observeJournal(player, worldReady)
     return journal, tracked, parentQuest
   end)
   if not ok or manager == nil then
-    if nativeCandidate25 then nativeCandidate25:journal_unavailable() end
+    if nativeCandidate25 then nativeCandidate25:journal_unavailable(observedAt) end
     lastValues["ACTIVE_OBJECTIVE"] = nil
     lastValues["ACTIVE_QUEST"] = nil
     invalidateJournal("read_error", false)
@@ -1603,8 +1710,8 @@ local function observeJournal(player, worldReady)
   end
 
   if nativeCandidate25 then
-    local witnessOK=pcall(function() nativeCandidate25:tracked_root(manager,objective) end)
-    if not witnessOK then nativeCandidate25:journal_unavailable() end
+    local witnessOK=pcall(function() nativeCandidate25:tracked_root(manager,objective,observedAt) end)
+    if not witnessOK then nativeCandidate25:journal_unavailable(observedAt) end
   end
   local objectiveHash = journalHash(manager, objective)
   local questHash = journalHash(manager, quest)
@@ -1677,6 +1784,9 @@ local function observeWeapon(player)
     return
   end
   if item == nil then
+    if config.native_product_witness_0_4==true and nativeCandidate25 then
+      pcall(nativeCandidate25.hint04,nativeCandidate25,"weapon",false)
+    end
     sendObservation(
       "CURRENT_WEAPON",
       { equipped = false, item_id = nil },
@@ -1689,6 +1799,9 @@ local function observeWeapon(player)
   if not okId or identifier == nil or identifier == "" then
     reportOnce("weapon-id", "cannot resolve CURRENT_WEAPON item id: " .. tostring(identifier))
     return
+  end
+  if config.native_product_witness_0_4==true and nativeCandidate25 then
+    pcall(nativeCandidate25.hint04,nativeCandidate25,"weapon",identifier)
   end
   sendObservation(
     "CURRENT_WEAPON",
@@ -1723,6 +1836,8 @@ local function observeVehicle(player)
   end
 
   local startedAt = os.clock()
+  -- v0.2 upper bound cannot retime the mounted state; stamp before native GetMountedVehicle.
+  local vehicleSourceUtc = config.native_product_witness_0_2 == true and sourceTimestampUtc() or nil
   local ok, vehicle = pcall(function()
     return Game.GetMountedVehicle(player)
   end)
@@ -1759,7 +1874,7 @@ local function observeVehicle(player)
   end
 
   if nativeCandidate25 then
-    local ok = pcall(function() nativeCandidate25:vehicle(vehicle) end)
+    local ok = pcall(function() nativeCandidate25:vehicle(vehicle,vehicleSourceUtc) end)
     if not ok then reportOnce("candidate25-vehicle", "CP2.5 candidate vehicle source unavailable") end
   end
   local signature = stableJson(payload)
@@ -2178,6 +2293,9 @@ local function pollTelemetry(candidateDelta)
   candidateBaseRenewDue = false
   if worldClock and connected then worldClock:tick(candidateDelta, isMenu == false) end
   observeWeapon(player)
+  if config.native_product_witness_0_4==true and nativeCandidate25 then
+    pcall(nativeCandidate25.hint04,nativeCandidate25,"context",normalizeMenuCategory(isMenu),lastValues["COMBAT_STATE"])
+  end
   observeLife(player)
   observeVehicle(player)
   observeDistrict()

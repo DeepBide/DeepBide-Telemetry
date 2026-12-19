@@ -1,0 +1,1616 @@
+{
+  "artifacts": {
+    "PACKAGE": {
+      "file_sha256_pointer": "/files/<code path>",
+      "kind": "PUBLIC_REFERENCE",
+      "manifest": "release-manifest.json",
+      "runtime_sha256_pointer": "/runtime_tree_sha256"
+    }
+  },
+  "base_history": [
+    {
+      "carrier": "ACTIVE_QUEST",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T06",
+      "getter": "GetParentEntry",
+      "id": "ACTIVE_QUEST",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "ACTIVE_OBJECTIVE",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T06",
+      "getter": "GetTrackedEntry",
+      "id": "ACTIVE_OBJECTIVE",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "COMBAT_STATE",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "BASE",
+      "getter": "IsInCombat",
+      "id": "COMBAT_STATE",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "CURRENT_WEAPON",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T12",
+      "getter": "GetItemInSlot",
+      "id": "CURRENT_WEAPON",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "CURRENT_DISTRICT",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "BASE",
+      "getter": "GetCurrentDistrict",
+      "id": "CURRENT_DISTRICT",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "VEHICLE_STATE",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T18",
+      "getter": "GetMountedVehicle",
+      "id": "VEHICLE_STATE",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "MENU_STATE",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T11",
+      "getter": "IsInMenu",
+      "id": "MENU_STATE",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "PLAYER_LIFE_STATE",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T11",
+      "getter": "IsDead",
+      "id": "PLAYER_LIFE_STATE",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "INVENTORY_SNAPSHOT",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T22",
+      "getter": "GetItemList",
+      "id": "INVENTORY_SNAPSHOT",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "INVENTORY_DELTA",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T22",
+      "getter": "GetItemList",
+      "id": "INVENTORY_DELTA",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "TARGETED_ENTITY",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "T10",
+      "getter": "GetLookAtObject",
+      "id": "TARGETED_ENTITY",
+      "source": "LEGACY_MANIFEST"
+    },
+    {
+      "carrier": "PLAYER_POSITION",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "see family or separate BASE",
+      "consumer": "Independent validation required.",
+      "family": "BASE",
+      "getter": "GetWorldPosition",
+      "id": "PLAYER_POSITION",
+      "source": "CP251"
+    },
+    {
+      "carrier": "WORLD_TIME",
+      "code": "mod/DeepBideTelemetry/init.lua",
+      "configuration": "CLOCK",
+      "consumer": "Independent validation required.",
+      "family": "BASE",
+      "getter": "GetGameTime",
+      "id": "WORLD_TIME",
+      "source": "CP251"
+    }
+  ],
+  "configuration": {
+    "CLOCK": {
+      "world_time_0_1": true
+    },
+    "INVENTORY": {
+      "inventory_current_0_1": true
+    },
+    "JOURNAL": {
+      "journal_verification_0_1": true
+    },
+    "NATIVE_03": {
+      "context_renewal_0_1": true,
+      "game_version": "2.51",
+      "native_budget_fence_0_1": true,
+      "native_candidate_25": true,
+      "native_candidate_profile": "expanded",
+      "native_product_handoff_0_1": true,
+      "native_product_witness_0_2": true,
+      "native_product_witness_0_3": true,
+      "poll_interval_seconds": 0.5,
+      "schema_version": "0.03",
+      "source_utc_fractional_0_1": true
+    },
+    "NCPD": {
+      "ncpd_poi_nearby_0_2": true
+    },
+    "TARGET": {
+      "target_live_contract_0_1": true,
+      "target_renewal_seconds": "finite positive, explicit"
+    }
+  },
+  "contracts": {
+    "HANDOFF_03": {
+      "base": "schema 0.03 separate; not nested in row",
+      "diagnostic": "cp25-native-candidate/0.3",
+      "envelope": "NATIVE_CANDIDATE_HANDOFF",
+      "expected_fields": {
+        "BRAINDANCE_ACTIVE": [
+          "raw",
+          "semantic_status"
+        ],
+        "BRAINDANCE_CLUES": [
+          "complete",
+          "counts",
+          "read_count",
+          "source_count"
+        ],
+        "BRAINDANCE_DIRECTION": [
+          "raw",
+          "semantic_status"
+        ],
+        "BRAINDANCE_END": [
+          "raw",
+          "semantic_status"
+        ],
+        "BRAINDANCE_FPP": [
+          "raw",
+          "semantic_status"
+        ],
+        "BRAINDANCE_LAYER": [
+          "raw",
+          "semantic_status"
+        ],
+        "BRAINDANCE_PROGRESS_RAW": [
+          "raw",
+          "semantic_status"
+        ],
+        "BRAINDANCE_SPEED": [
+          "raw",
+          "semantic_status"
+        ],
+        "BRAINDANCE_TIME_RAW": [
+          "raw",
+          "semantic_status"
+        ],
+        "DEVICE_COMPLETION": [
+          "action_name",
+          "action_record",
+          "choice_record",
+          "consequence",
+          "entity_id",
+          "native_completed",
+          "quickhack"
+        ],
+        "DEVICE_READBACK": [
+          "class_name",
+          "classification",
+          "completion_sequence",
+          "consequence",
+          "device_state",
+          "device_state_availability",
+          "entity_id",
+          "is_device",
+          "is_npc",
+          "is_vehicle",
+          "present",
+          "previous_scan_state",
+          "record",
+          "record_availability",
+          "semantic_status"
+        ],
+        "DIALOGUE_ATTEMPT": [
+          "choice_record",
+          "consequence",
+          "index",
+          "native_success",
+          "visualizer_type"
+        ],
+        "DIALOGUE_HUBS": [
+          "complete",
+          "hubs",
+          "source_count"
+        ],
+        "DIALOGUE_SELECTED_INDEX": [
+          "raw",
+          "semantic_status"
+        ],
+        "EQUIPMENT_AREA": [
+          "area",
+          "complete",
+          "slots",
+          "source_count",
+          "status"
+        ],
+        "EQUIPMENT_ITEM": [
+          "area",
+          "index",
+          "readback"
+        ],
+        "FAST_TRAVEL_LOAD": [
+          "raw",
+          "semantic_status"
+        ],
+        "FAST_TRAVEL_REQUEST": [
+          "consequence",
+          "point_record"
+        ],
+        "INTERACTION_CONTEXT": [
+          "dialogs_open",
+          "interactions_open",
+          "looting_open"
+        ],
+        "INTERACTION_WITNESS": [
+          "action_type",
+          "actor_is_player",
+          "choice_flags",
+          "choice_record",
+          "consequence",
+          "entity_id"
+        ],
+        "JOURNAL_VISIT": [
+          "actual",
+          "consequence",
+          "entry_class",
+          "entry_hash",
+          "requested"
+        ],
+        "JOURNAL_WITNESS": [
+          "actual",
+          "consequence",
+          "entry_hash",
+          "requested"
+        ],
+        "MANUAL_MAPPIN": [
+          "active",
+          "entity_id",
+          "entry_class",
+          "entry_hash",
+          "is_npc",
+          "mappin_id",
+          "phase_raw",
+          "present",
+          "quest",
+          "quest_entity",
+          "quest_npc",
+          "quest_root_hash",
+          "relation_availability",
+          "relation_scope",
+          "variant_raw",
+          "visible",
+          "visited"
+        ],
+        "PLAYER_DEATH": [
+          "consequence",
+          "is_dead"
+        ],
+        "PLAYER_RESURRECT": [
+          "consequence",
+          "is_dead"
+        ],
+        "POLICE_PHASE": [
+          "chasing",
+          "heat",
+          "star_state"
+        ],
+        "PROGRESSION": [
+          "attribute_count",
+          "attribute_source_count",
+          "attributes",
+          "attributes_complete",
+          "complete",
+          "perks",
+          "perks_complete",
+          "points",
+          "skills",
+          "source_count"
+        ],
+        "PROXIMITY": [
+          "complete",
+          "complete_world",
+          "entities",
+          "radius_m",
+          "source_count",
+          "tested_set"
+        ],
+        "QUICKHACK_OPTIONS": [
+          "complete",
+          "options",
+          "source_count",
+          "target_id"
+        ],
+        "QUICKHACK_REQUEST": [
+          "action_name",
+          "action_record",
+          "choice_record",
+          "consequence",
+          "native_completed",
+          "quickhack",
+          "target_id"
+        ],
+        "QUICKHACK_SELECTED": [
+          "raw",
+          "semantic_status"
+        ],
+        "RELIC_DEVICE_WITNESS": [
+          "consequence",
+          "entity_id",
+          "used"
+        ],
+        "RELIC_PROGRESS": [
+          "complete",
+          "read_count",
+          "source_count",
+          "used_count"
+        ],
+        "ROOT_JOURNAL_READBACK": [
+          "consequence",
+          "entry_class",
+          "entry_hash",
+          "native_state",
+          "native_state_name",
+          "parent_hash",
+          "present",
+          "prior_active"
+        ],
+        "SCANNED_TARGET": [
+          "class_name",
+          "classification",
+          "device_state",
+          "device_state_availability",
+          "entity_id",
+          "is_device",
+          "is_npc",
+          "is_vehicle",
+          "present",
+          "record",
+          "record_availability",
+          "semantic_status"
+        ],
+        "SCANNED_TYPE": [
+          "raw",
+          "semantic_status"
+        ],
+        "SCANNER_STATE": [
+          "raw",
+          "semantic_status"
+        ],
+        "SELECTED_MAPPIN": [
+          "active",
+          "entity_id",
+          "entry_class",
+          "entry_hash",
+          "is_npc",
+          "mappin_id",
+          "phase_raw",
+          "present",
+          "quest",
+          "quest_entity",
+          "quest_npc",
+          "quest_root_hash",
+          "relation_availability",
+          "relation_scope",
+          "variant_raw",
+          "visible",
+          "visited"
+        ],
+        "SESSION": [
+          "dropped_events",
+          "ready",
+          "reason"
+        ],
+        "SHARD_POPUP": [
+          "consequence",
+          "encrypted",
+          "entry_class",
+          "entry_hash",
+          "item_id",
+          "record"
+        ],
+        "SHARD_STATE": [
+          "consequence",
+          "entity_id",
+          "record",
+          "visited"
+        ],
+        "STASH_SNAPSHOT": [
+          "change_count",
+          "complete",
+          "entry_count",
+          "excluded_count",
+          "scope",
+          "snapshot_id",
+          "source_count",
+          "truncated"
+        ],
+        "STASH_SNAPSHOT_CHUNK": [
+          "final",
+          "rows",
+          "snapshot_id",
+          "start"
+        ],
+        "STATIC_RECORD_REFERENCES": [
+          "records"
+        ],
+        "STATUS_EFFECTS": [
+          "complete",
+          "effects",
+          "source_count"
+        ],
+        "STATUS_EFFECT_WITNESS": [
+          "applied",
+          "record",
+          "stack_count",
+          "type_raw"
+        ],
+        "TAROT_COLLECTION": [
+          "complete",
+          "entries",
+          "source_count"
+        ],
+        "TAROT_WITNESS": [
+          "change_type",
+          "consequence",
+          "entry_hash"
+        ],
+        "TRACKED_ROOT_STATE": [
+          "consequence",
+          "entry_class",
+          "entry_hash",
+          "native_state",
+          "native_state_name",
+          "parent_hash",
+          "present",
+          "prior_active"
+        ],
+        "VEHICLE_NATIVE": [
+          "driver",
+          "entity_id",
+          "mounted",
+          "speed_native"
+        ]
+      },
+      "expected_sources": {
+        "BRAINDANCE_ACTIVE": [
+          "BraindanceGameController.OnIsActiveUpdated"
+        ],
+        "BRAINDANCE_CLUES": [
+          "BraindanceGameController.OnClueDataUpdated"
+        ],
+        "BRAINDANCE_DIRECTION": [
+          "BraindanceGameController.OnPlaybackDirectionUpdated"
+        ],
+        "BRAINDANCE_END": [
+          "BraindanceGameController.OnUnInitialize"
+        ],
+        "BRAINDANCE_FPP": [
+          "BraindanceGameController.OnIsFPPUpdated"
+        ],
+        "BRAINDANCE_LAYER": [
+          "BraindanceGameController.OnVisionModeUpdated"
+        ],
+        "BRAINDANCE_PROGRESS_RAW": [
+          "BraindanceGameController.OnProgressUpdated"
+        ],
+        "BRAINDANCE_SPEED": [
+          "BraindanceGameController.OnPlaybackSpeedUpdated"
+        ],
+        "BRAINDANCE_TIME_RAW": [
+          "BraindanceGameController.OnSectionTimeUpdated"
+        ],
+        "DEVICE_COMPLETION": [
+          "ScriptableDeviceAction.CompleteAction"
+        ],
+        "DEVICE_READBACK": [
+          "ScriptableDeviceAction.CompleteAction"
+        ],
+        "DIALOGUE_ATTEMPT": [
+          "PreventionSystem.OnPlayerChoice"
+        ],
+        "DIALOGUE_HUBS": [
+          "InteractionUIBase.OnDialogsData"
+        ],
+        "DIALOGUE_SELECTED_INDEX": [
+          "InteractionUIBase.OnDialogsSelectIndex"
+        ],
+        "EQUIPMENT_AREA": [
+          "EquipmentSystem.GetEquipArea"
+        ],
+        "EQUIPMENT_ITEM": [
+          "TransactionSystem.GetItemData"
+        ],
+        "FAST_TRAVEL_LOAD": [
+          "FastTravelSystem.OnLoadingScreenFinished"
+        ],
+        "FAST_TRAVEL_REQUEST": [
+          "FastTravelSystem.OnPerformFastTravelRequest"
+        ],
+        "INTERACTION_CONTEXT": [
+          "InteractionUIBase.OnInteractionData"
+        ],
+        "INTERACTION_WITNESS": [
+          "InteractiveDevice.OnInteractionUsed",
+          "ScriptedPuppet.OnInteraction",
+          "gameLootContainerBase.OnInteraction",
+          "PlayerPuppet.OnInteraction"
+        ],
+        "JOURNAL_VISIT": [
+          "gameJournalManager.SetEntryVisited"
+        ],
+        "JOURNAL_WITNESS": [
+          "gameJournalManager.ChangeEntryStateByHash"
+        ],
+        "MANUAL_MAPPIN": [
+          "gamemappinsMappinSystem.GetManuallyTrackedMappinID"
+        ],
+        "PLAYER_DEATH": [
+          "PlayerPuppet.OnDeath"
+        ],
+        "PLAYER_RESURRECT": [
+          "PlayerPuppet.OnResurrected"
+        ],
+        "POLICE_PHASE": [
+          "PreventionSystem"
+        ],
+        "PROGRESSION": [
+          "PlayerDevelopmentSystem.GetDevelopmentData"
+        ],
+        "PROXIMITY": [
+          "gametargetingTargetingSystem.GetTargetParts"
+        ],
+        "QUICKHACK_OPTIONS": [
+          "QuickhacksListGameController.OnQuickhackStarted"
+        ],
+        "QUICKHACK_REQUEST": [
+          "QuickhacksListGameController.ApplyQuickhackSelection"
+        ],
+        "QUICKHACK_SELECTED": [
+          "QuickhacksListGameController.OnItemSelected"
+        ],
+        "RELIC_DEVICE_WITNESS": [
+          "RelicPerkSystem.OnSetPerkDeviceAsUsedRequest"
+        ],
+        "RELIC_PROGRESS": [
+          "RelicPerkSystem.registeredPerkDevices"
+        ],
+        "ROOT_JOURNAL_READBACK": [
+          "gameJournalManager.GetEntryState"
+        ],
+        "SCANNED_TARGET": [
+          "gameuiScannerGameController.OnScannedObjectChanged"
+        ],
+        "SCANNED_TYPE": [
+          "scannerDetailsGameController.OnScannedObjectTypeChanged"
+        ],
+        "SCANNER_STATE": [
+          "gameuiScannerGameController.OnStateChanged"
+        ],
+        "SELECTED_MAPPIN": [
+          "gameuiWorldMapMenuGameController.OnSelectedMappinChanged"
+        ],
+        "SESSION": [
+          "Producer.lifecycle"
+        ],
+        "SHARD_POPUP": [
+          "ShardCollectedInventoryCallback.OpenShardPopup",
+          "gameuiPopupsManager.OnShardRead"
+        ],
+        "SHARD_STATE": [
+          "ShardCaseContainer.OnShardCaseAnimationEnded"
+        ],
+        "STASH_SNAPSHOT": [
+          "TransactionSystem.GetItemList"
+        ],
+        "STASH_SNAPSHOT_CHUNK": [
+          "TransactionSystem.GetItemList"
+        ],
+        "STATIC_RECORD_REFERENCES": [
+          "TransactionSystem.GetItemList"
+        ],
+        "STATUS_EFFECTS": [
+          "gameStatusEffectSystem.GetAppliedEffects"
+        ],
+        "STATUS_EFFECT_WITNESS": [
+          "PlayerPuppet.OnStatusEffectApplied",
+          "PlayerPuppet.OnStatusEffectRemoved"
+        ],
+        "TAROT_COLLECTION": [
+          "gameJournalManager.GetTarots"
+        ],
+        "TAROT_WITNESS": [
+          "TarotMainGameController.OnJournalReady"
+        ],
+        "TRACKED_ROOT_STATE": [
+          "gameJournalManager.GetTrackedEntry"
+        ],
+        "VEHICLE_NATIVE": [
+          "vehicleBaseObject.GetCurrentSpeed"
+        ]
+      },
+      "receiver": "examples/receiver.py",
+      "replay": "examples/expanded_contract.py:validate_candidate",
+      "version": "0.3"
+    }
+  },
+  "families": [
+    {
+      "anchors": [
+        "OnIsActiveUpdated",
+        "OnVisionModeUpdated",
+        "OnIsFPPUpdated",
+        "OnProgressUpdated",
+        "OnSectionTimeUpdated",
+        "OnPlaybackDirectionUpdated",
+        "OnPlaybackSpeedUpdated",
+        "OnClueDataUpdated",
+        "OnUnInitialize"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "188 observaciones: entrada/salida, edición/FPP, progreso, 3 capas, dirección 0/1, velocidad 0/2/3/4, 19 resúmenes completos de pistas (último: 4 completas, 15 no completas)",
+        "remaining": "Velocidad lenta 1 no ejercitada; no identidad individual de pista",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T01",
+      "limit": "No polling, individual clue or exact transition recovery after loss.",
+      "name": "Neurodanza",
+      "native": [
+        "BRAINDANCE_ACTIVE",
+        "BRAINDANCE_LAYER",
+        "BRAINDANCE_FPP",
+        "BRAINDANCE_PROGRESS_RAW",
+        "BRAINDANCE_TIME_RAW",
+        "BRAINDANCE_DIRECTION",
+        "BRAINDANCE_SPEED",
+        "BRAINDANCE_CLUES",
+        "BRAINDANCE_END"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnScannedObjectChanged",
+        "OnStateChanged",
+        "OnScannedObjectTypeChanged"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Visión 0/1, objetivo/clase NPC-dispositivo; estados nativos 1,3,0 en focal Uint64",
+        "remaining": "Calibración semántica de otros estados si necesaria",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T02",
+      "limit": "Raw callbacks do not assert the scanner is still open; targeted is not scanned.",
+      "name": "Escáner",
+      "native": [
+        "SCANNED_TARGET",
+        "SCANNER_STATE",
+        "SCANNED_TYPE"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnQuickhackStarted",
+        "OnItemSelected",
+        "ApplyQuickhackSelection",
+        "CompleteAction",
+        "GetRequesterID",
+        "GetDeviceState",
+        "IsON"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Con productor fba91bc: 5 CAMERA_ID_STATE_READBACK mismo ID/epoch; device_state e IsON OFF→ON→OFF (336,374,416). 3 ToggleStateClassHack completados: 1 cristal según operador, 2 misma cámara. Readbacks inmediatos 360/406 conservan estado anterior.",
+        "remaining": "No causalidad universal de hackeo; GetCameraState distinto de EDeviceStatus, no equivale a alimentación. Otros efectos no cerrados universalmente.",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T03",
+      "limit": "Link by identity/sequence only. Macro camera power A-B-A was a dedicated focal; no guaranteed delayed powered-state transition.",
+      "name": "Hackeos rápidos",
+      "native": [
+        "QUICKHACK_OPTIONS",
+        "QUICKHACK_SELECTED",
+        "QUICKHACK_REQUEST",
+        "DEVICE_COMPLETION",
+        "DEVICE_READBACK"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnInteractionData",
+        "OnInteractionUsed",
+        "OnInteraction",
+        "CompleteAction"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Puertas, contenedor y completaciones previas; residual-auto identificó nombre nativo CallElevator en acción de ascensor",
+        "remaining": "Identidad y resultado específico no disponibles para todas las acciones",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T04",
+      "limit": "Prompt, actor, accomplishment and consequence differ; do not infer pickup.",
+      "name": "Interacciones",
+      "native": [
+        "INTERACTION_CONTEXT",
+        "INTERACTION_WITNESS",
+        "DEVICE_COMPLETION"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnDialogsData",
+        "OnDialogsSelectIndex",
+        "OnPlayerChoice",
+        "native_success"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Selección, opciones y contexto previos; residual-auto: 6 resultados nativos native_success=true en PreventionSystem.OnPlayerChoice, separados de índices; elección real del operador autónomo en Clouds",
+        "remaining": "No atribuir resultado narrativo ni identidad universal del contenido; captura acabó por presupuesto, no shutdown",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T05",
+      "limit": "No text, narrative result or continued validity. Historical optional activity_state is not part of DIALOGUE_HUBS.",
+      "name": "Diálogos",
+      "native": [
+        "DIALOGUE_HUBS",
+        "DIALOGUE_SELECTED_INDEX",
+        "DIALOGUE_ATTEMPT"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetTrackedEntry",
+        "GetEntryState",
+        "GetParentEntry",
+        "GetEntryHash",
+        "ChangeEntryStateByHash",
+        "M.read_tracked"
+      ],
+      "artifact": "PACKAGE",
+      "base": [
+        "ACTIVE_OBJECTIVE",
+        "ACTIVE_QUEST",
+        "JOURNAL_UNAVAILABLE"
+      ],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua"
+      ],
+      "configuration": [
+        "NATIVE_03",
+        "JOURNAL"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "12 resúmenes/12 chunks de misiones, 28 readbacks de seguimiento y 1 QUEST_TERMINAL_READBACK state=3 Succeeded de raíz antes activa",
+        "remaining": "Otras transiciones terminales, cambios no seguidos y semántica de todo el diario no exhaustivas",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T06",
+      "limit": "Legacy leaf is independently typed; not necessarily the root. No full journal enumeration. Neither disappearance nor a raw state alone certifies completion.",
+      "name": "Diario de misiones",
+      "native": [
+        "TRACKED_ROOT_STATE",
+        "ROOT_JOURNAL_READBACK",
+        "JOURNAL_WITNESS"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetTarots",
+        "OnJournalReady",
+        "registeredPerkDevices",
+        "IsUsed",
+        "OnSetPerkDeviceAsUsedRequest"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Tarot con hash/estado previamente; Relic usado confirmado por callback/readback, registrados usados 3→4 y Espionage 2→3",
+        "remaining": "Tarot nuevo no recogido en esta campaña; otras colecciones y total global no certificados",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T07",
+      "limit": "Filters and completeness matter; not a global collectibles catalogue.",
+      "name": "Coleccionables",
+      "native": [
+        "TAROT_COLLECTION",
+        "TAROT_WITNESS",
+        "RELIC_PROGRESS",
+        "RELIC_DEVICE_WITNESS"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnInteractionUsed",
+        "OnInteraction",
+        "GetRequesterID",
+        "read_entity"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Se conservan puerta, contenedor y CallElevator previos. Cristal interactivo y cámara diferenciados por IDs, cámara OFF→ON→OFF.",
+        "remaining": "No extrapolar comportamiento a todos los dispositivos.",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T08",
+      "limit": "A matching entity is required; no implied transfer or universal device state.",
+      "name": "Objetos del entorno",
+      "native": [
+        "INTERACTION_WITNESS",
+        "DEVICE_COMPLETION",
+        "DEVICE_READBACK"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnShardCaseAnimationEnded",
+        "IsShardRead",
+        "OpenShardPopup",
+        "OnShardRead",
+        "SetEntryVisited"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Crash-prefix 183 filas: mismo contenedor Items.generic_fanfic_shard BEFORE/AFTER, cantidad por record 0→0, no item_id; popup y visited_readback=true mismo entry_hash. Ventana previa conserva reapertura por hash.; STATIC_SCOPED itemSecondaryAction Read (removeAfterUse=true), journalEntry ruta exacta en EP1; evento ShardCaseAnimationEnded expone item/activator/read.; focal 500 filas: animación con identidad nativa de item y player/read=true, evento visita y popup mismo hash, ruta estática Read→GetEntryByString mismo target/item/record y hash visited=true.",
+        "remaining": "No inferir transferencia de inventario, causalidad universal ni lectura humana.",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T09",
+      "limit": "No text or human-read claim. Dedicated macro animation item/activator and static journal route are not guaranteed by SHARD_STATE.",
+      "name": "Documentos y pinchos",
+      "native": [
+        "SHARD_STATE",
+        "SHARD_POPUP",
+        "JOURNAL_VISIT",
+        "JOURNAL_WITNESS"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetTargetParts",
+        "gameTargetingSet.Complete",
+        "gameTargetingSet.Visible",
+        "M.read_visible"
+      ],
+      "artifact": "PACKAGE",
+      "base": [
+        "TARGETED_ENTITY",
+        "NCPD_PARALLEL_NATIVE_STATE"
+      ],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua"
+      ],
+      "configuration": [
+        "NATIVE_03",
+        "TARGET",
+        "NCPD"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "3 snapshots, 14 filas cada uno, radio 10 m, tested_set=3, clasificación/distancia, complete_world=false",
+        "remaining": "No censo universal; densidad/presupuesto y semántica de visibilidad",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T10",
+      "limit": "Complete/10m, Visible/20m and aim are independent. Batch01 label relied on TSQ_ALL default; new explicit Visible requires binding. Missing/partial is not empty.",
+      "name": "Entidades cercanas",
+      "native": [
+        "PROXIMITY"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnDeath",
+        "OnResurrected",
+        "IsDead"
+      ],
+      "artifact": "PACKAGE",
+      "base": [
+        "PLAYER_LIFE_STATE",
+        "MENU_STATE"
+      ],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "7 epochs; OnResurrected is_dead=false en epoch 6, dos OnDeath (false/true), IsDead=true, SESSION_END y nueva epoch 7 IsDead=false tras recarga",
+        "remaining": "No universalizar el orden de callbacks ni toda ruta de respawn",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T11",
+      "limit": "A missing death callback is not evidence of life; never bridge epochs.",
+      "name": "Carga y ciclo de partida",
+      "native": [
+        "SESSION",
+        "PLAYER_DEATH",
+        "PLAYER_RESURRECT"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetEquipArea",
+        "read_equipped_item",
+        "GetItemData",
+        "GetItemInSlot"
+      ],
+      "artifact": "PACKAGE",
+      "base": [
+        "CURRENT_WEAPON"
+      ],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua",
+        "mod/DeepBideTelemetry/native_equipment_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "179 observaciones de área, 20 áreas, identificadores combinados de armas/ropa/ciberware; cambio arma y unión record+hash UI/slot confirmados",
+        "remaining": "Identidad combinada no garantía de unicidad global; slots ausentes y duplicados exactos no exhaustivos",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T12",
+      "limit": "Do not conflate active weapon with slot occupancy; slot enumeration is not wardrobe; opaque identifiers are not globally unique.",
+      "name": "Equipamiento",
+      "native": [
+        "EQUIPMENT_AREA",
+        "EQUIPMENT_ITEM"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "read_equipped_item",
+        "GetItemData",
+        "PartArmor",
+        "ItemArmor",
+        "ArmorMultBonus"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua",
+        "mod/DeepBideTelemetry/native_equipment_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "314 eventos, 11 instancias (3 prendas, 8 ciberware), 1034/1034 pares UI/native iguales (154 no cero), 28 armor nativo de ciberware, 0 conflictos de identidad; cambios OuterChest/Head. Operador consultó Rara Avis +42%, no tenía huesos titanio.; STATIC_SCOPED EP1: Rara Avis OnEquip→ArmorMultBonus 0.4199999869, UIData=[42.0]; chaleco y casco slotPartList→pieza interna PartArmor=5+5*Quality, escala 0..4; +25 condicional legendaria. Control Samurai solo GenericItemRoot.; Rara Avis raíz Armor=0, Quality=4, V ArmorMultBonus=0.41999998688698 en mismo epoch; 0 callbacks de equip/unequip en focal. Fuente ropa previa FetchAdditionalStatByType y GetEquipArea probada.; MacroClothing COMPLETE 314/276/1: 2/2 piezas internas con identidad/slot exactos, Quality=4, PartArmor=ItemArmor=Armor raíz=25; control Samurai Armor=0; 5 snapshots estables y 2 ciclos A-B-A de V, delta exacto 35.5 con ArmorMultBonus=.42.",
+        "remaining": "No universalizar fórmulas/causalidad ni atribuir exclusivamente a Rara Avis sin aislamiento. Otros bonos y ciberwares no exhaustivos.",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T13",
+      "limit": "Item/part stats are not equivalent to historical player-wide Armor, A-B-A loadout deltas or the UI formula. Do not infer the missing player-wide view.",
+      "name": "Atributos dinámicos",
+      "native": [
+        "EQUIPMENT_ITEM"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetManuallyTrackedMappinID",
+        "OnSelectedMappinChanged",
+        "GetMappin"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "54 callbacks de selección (27 present=true), todos los presentes con entry_hash; misión/servicios/viaje rápido, 8 variantes distintas en fase 5; marcadores manuales previos",
+        "remaining": "No censo de marcadores ni conclusión de misión por desaparición",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T14",
+      "limit": "Manual poll and selected callback have distinct clocks. ABSENT is scoped to the manual marker.",
+      "name": "Marcadores del mapa",
+      "native": [
+        "MANUAL_MAPPIN",
+        "SELECTED_MAPPIN"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetAppliedEffects",
+        "StatusEffectType",
+        "OnStatusEffectApplied",
+        "OnStatusEffectRemoved"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Burning previo; 4/4 efectos activos tipados, 2 callbacks tipo 33 en focal Uint64",
+        "remaining": "Semántica y catálogo de otros tipos; filtro de volumen",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T15",
+      "limit": "Native types supersede the false-only record-ID experiment; never infer no HUD effect from an unavailable type or a missed edge.",
+      "name": "Efectos de estado",
+      "native": [
+        "STATUS_EFFECTS",
+        "STATUS_EFFECT_WITNESS"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetDevelopmentData",
+        "GetAttributes",
+        "GetDevPoints",
+        "GetProficiencyLevel",
+        "GetStatsSystem",
+        "StatsObjectID",
+        "GetStatValue",
+        "StreetCred",
+        "gamedataStatType.Level",
+        "gamedataStatType.StreetCred"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "7/7 atributos y 32/32 ventajas modernas previos; incremento nativo Espionage 2→3 tras terminal Relic",
+        "remaining": "Catálogo/semántica y cambios de otras ventajas no exhaustivos",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T16",
+      "limit": "Level and StreetCred are not perk or skill levels. No proven total character XP getter identified in reviewed sources. A complete perk list cannot certify other fields.",
+      "name": "Progresión",
+      "native": [
+        "PROGRESSION",
+        "RELIC_PROGRESS"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetHeatStageAsInt",
+        "GetStarState",
+        "IsChasingPlayer"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Heat 0/1/2/0, chase y conocimiento ubicación; StarState=0 focal",
+        "remaining": "Otros estados no ejercitados",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T17",
+      "limit": "Historical Heat_0..5 semantics only; raw value not narrative cause. Exact-location-awareness witness was present in the macro but is not in this phase payload.",
+      "name": "Policía",
+      "native": [
+        "POLICE_PHASE"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetMountedVehicle",
+        "GetCurrentSpeed",
+        "IsPlayerDriver"
+      ],
+      "artifact": "PACKAGE",
+      "base": [
+        "VEHICLE_STATE"
+      ],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Montado, conductor, velocidad nativa variable, salida",
+        "remaining": "Unidades y estados extra si se prometen",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T18",
+      "limit": "Unit and conversion are unverified. A prior speed does not persist across dismount.",
+      "name": "Vehículos",
+      "native": [
+        "VEHICLE_NATIVE"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "OnPerformFastTravelRequest",
+        "OnLoadingScreenFinished"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Solicitud/punto y final de carga correlacionados",
+        "remaining": "Llegada exacta universal no certificada",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T19",
+      "limit": "Request, completion of loading and destination arrival differ.",
+      "name": "Viaje rápido",
+      "native": [
+        "FAST_TRAVEL_REQUEST",
+        "FAST_TRAVEL_LOAD"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "IsNPC",
+        "IsQuestNPCMappin",
+        "NATIVE_NPC_MAPPIN_JOURNAL"
+      ],
+      "artifact": "PACKAGE",
+      "base": [
+        "TARGETED_ENTITY"
+      ],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua"
+      ],
+      "configuration": [
+        "NATIVE_03",
+        "TARGET"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Proximidad y estados previos; residual-auto: un NPC_QUEST_MARKER_LINK OBSERVED, is_npc=true, quest_npc=true, misma entidad/entrada y raíz del diario (Interroga al Leñador)",
+        "remaining": "Relación de marcador con raíz, no censo de participantes ni asociación por mera proximidad; captura acabó por presupuesto",
+        "state": "OBSERVED_SCOPED",
+        "version": "CP2.5"
+      },
+      "id": "T20",
+      "limit": "Require actual relation, entity, entry and root. No inferred quest actor from proximity or aim.",
+      "name": "Estado NPC y entidades",
+      "native": [
+        "PROXIMITY",
+        "SELECTED_MAPPIN",
+        "SCANNED_TARGET"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "stashStep",
+        "GetItemList",
+        "set_stash_reader"
+      ],
+      "artifact": "PACKAGE",
+      "base": [],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua",
+        "mod/DeepBideTelemetry/native_stash_25.lua"
+      ],
+      "configuration": [
+        "NATIVE_03"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Muro visual y catálogo previos, PR247",
+        "remaining": "Correspondencia exacta nuevos slots y unlock nativo",
+        "state": "CLOSED_SCOPED_ADVANCED_OPTIONAL",
+        "version": "CP2.5"
+      },
+      "id": "T21",
+      "limit": "Optional historical visual catalogue, not a native wall slot or unlock proof; no translation of references into possession.",
+      "name": "Muro de armas",
+      "native": [
+        "STASH_SNAPSHOT",
+        "STASH_SNAPSHOT_CHUNK",
+        "STATIC_RECORD_REFERENCES"
+      ],
+      "scope": "REVIEW_ONLY"
+    },
+    {
+      "anchors": [
+        "GetItemList",
+        "offer_record"
+      ],
+      "artifact": "PACKAGE",
+      "base": [
+        "INVENTORY_SNAPSHOT",
+        "INVENTORY_DELTA",
+        "INVENTORY_UNCHANGED",
+        "INVENTORY_UNAVAILABLE"
+      ],
+      "code": [
+        "mod/DeepBideTelemetry/native_candidate_25.lua",
+        "mod/DeepBideTelemetry/init.lua"
+      ],
+      "configuration": [
+        "NATIVE_03",
+        "INVENTORY"
+      ],
+      "consumer_scope": "Independent review of source, session, age and availability required.",
+      "contract": "HANDOFF_03",
+      "historical": {
+        "evidence": "Inventario y adquisiciones cerrados; 171/171 final",
+        "remaining": "Causalidad exclusiva universal no demostrada",
+        "state": "CLOSED_SCOPED_ADVANCED_OPTIONAL",
+        "version": "CP2.5"
+      },
+      "id": "T22",
+      "limit": "Presence and deltas do not prove origin. Historical provenance matching is not a producer guarantee.",
+      "name": "Procedencia de objetos",
+      "native": [
+        "STATIC_RECORD_REFERENCES"
+      ],
+      "scope": "REVIEW_ONLY"
+    }
+  ],
+  "legacy": [
+    {
+      "carrier": "PROXIMITY",
+      "contract": "HANDOFF_03",
+      "evidence": "27 frames / 26 changes, corrected lifecycle. Historical code labelled Visible but did not check the default enum. Explicit independent query now; CP2.51 binding not certified.",
+      "family": "T10",
+      "fields": "legacy_witness (VISIBLE_TARGET_SET)",
+      "getter": "TargetingSystem:GetTargetParts(TSQ_ALL,20m)",
+      "id": "VISIBLE_TARGET_SET",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH01",
+      "version": "CP2.5"
+    },
+    {
+      "carrier": "DIALOGUE_HUBS",
+      "contract": "HANDOFF_03",
+      "evidence": "14 / 13. activity_state optional not transported; only flags and counts; zero text.",
+      "family": "T05",
+      "fields": "hubs[].hub_id, source_count, options[].choice_flags",
+      "getter": "InteractionUIBase.OnDialogsData",
+      "id": "DIALOGUE_CHOICES_STATE",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH01",
+      "version": "CP2.5"
+    },
+    {
+      "carrier": "DIALOGUE_SELECTED_INDEX",
+      "contract": "HANDOFF_03",
+      "evidence": "19 / 18. -1..63 historical subset; newer index width does not certify commitment.",
+      "family": "T05",
+      "fields": "raw",
+      "getter": "InteractionUIBase.OnDialogsSelectIndex",
+      "id": "DIALOGUE_SELECTED_INDEX",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH01",
+      "version": "CP2.5"
+    },
+    {
+      "carrier": "TRACKED_ROOT_STATE",
+      "contract": "HANDOFF_03",
+      "evidence": "3 / 2. Same selected object, uint32 hash/int32 raw enum rather than formatted strings; leaf is distinct from quest root.",
+      "family": "T06",
+      "fields": "legacy_witness (TRACKED_JOURNAL_ENTRY_STATE)",
+      "getter": "GetTrackedEntry/GetEntryHash/GetEntryState/GetParentEntry",
+      "id": "TRACKED_JOURNAL_ENTRY_STATE",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH01",
+      "version": "CP2.5"
+    },
+    {
+      "carrier": "EQUIPMENT_AREA",
+      "contract": "HANDOFF_03",
+      "evidence": "3 / 2. Area+slot by identity, not an instantaneous all-slot snapshot or wardrobe.",
+      "family": "T12",
+      "fields": "slots + EQUIPMENT_ITEM",
+      "getter": "EquipmentSystem.GetItemInEquipSlot/ItemID.IsValid",
+      "id": "EQUIPPED_LOADOUT",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH02",
+      "version": "CP2.5"
+    },
+    {
+      "carrier": "PROGRESSION",
+      "contract": "HANDOFF_03",
+      "evidence": "Three CP2.5 loads; both values independently observed. No proof of playing through a level-up. XP is not skill level.",
+      "family": "T16",
+      "fields": "progression_stats.level, progression_stats.street_cred",
+      "getter": "GetStatsSystem/GetStatValue(StatsObjectID,Level|StreetCred)",
+      "id": "PLAYER_PROGRESSION_SNAPSHOT",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH02",
+      "version": "CP2.5"
+    },
+    {
+      "carrier": "STATUS_EFFECTS",
+      "contract": "HANDOFF_03",
+      "evidence": "1 / 0 then three false baselines: record IDs failed to witness HUD. Later Burning edges by type and event. GetAppliedEffects+event is not the fixed-name poll or proof of its equivalence.",
+      "family": "T15",
+      "fields": "effects[].type_raw + STATUS_EFFECT_WITNESS",
+      "getter": "HasStatusEffect(TweakDBID); later HasStatusEffectOfTypeName + event",
+      "id": "STATUS_EFFECT_SNAPSHOT",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH02",
+      "version": "CP2.5"
+    },
+    {
+      "carrier": "POLICE_PHASE",
+      "contract": "HANDOFF_03",
+      "evidence": "5 / 4. Legacy heat_stage 0..5 only, preserve raw stage without assuming other ranges share those semantics.",
+      "family": "T17",
+      "fields": "heat",
+      "getter": "PreventionSystem.GetHeatStageAsInt",
+      "id": "WANTED_LEVEL",
+      "record_refs": "Use family for code, config, consumer, limits, artifact and test.",
+      "source": "BATCH02",
+      "version": "CP2.5"
+    }
+  ],
+  "physical_certification": false,
+  "product_admission": false,
+  "residual_02d": {
+    "core_admission": false,
+    "default": false,
+    "handoff": "0.4",
+    "physical_certification": false,
+    "review_only": true,
+    "review_validators": [
+      "examples/residual_stats_quests.py",
+      "examples/residual_camera_shard.py",
+      "examples/residual_police_effect.py"
+    ],
+    "routes": {
+      "T03": {
+        "carrier": "DEVICE_READBACK",
+        "kind": "CAMERA_ID_STATE_READBACK",
+        "scope": "Linked by entity ID and prior completion sequence; fresh delayed getter, not causal proof."
+      },
+      "T06": {
+        "carrier": "TAROT_COLLECTION",
+        "kind": "ACTIVE_QUEST_CENSUS",
+        "scope": "Independent active-only GetQuests scan. Atomic if fully valid within cap; no terminal/completeness outside filter."
+      },
+      "T08": {
+        "carrier": "SCANNED_TARGET",
+        "kind": "CAMERA_ID_STATE_READBACK",
+        "scope": "Same native ID and scanner-emitted association; raw camera enum independent of IsON."
+      },
+      "T09": {
+        "carrier": "SHARD_STATE",
+        "kind": "SHARD_ANIMATION_EVENT",
+        "scope": "Original callback item, activator, read request, matching record only; no human read or inventory transfer."
+      },
+      "T13": {
+        "carrier": "PROGRESSION",
+        "kind": "V_STATS",
+        "scope": "Armor, ArmorMultBonus, MeleeResistance and CarryCapacity of exact V identity; independent field availability, not equipment sums."
+      },
+      "T15": {
+        "carrier": "STATUS_EFFECTS",
+        "kind": "PLAYER_BURNING",
+        "scope": "Scope-limited native Burning when list incomplete or unavailable, never inferred from record or absent callback."
+      },
+      "T17": {
+        "carrier": "POLICE_PHASE",
+        "kind": "POLICE_LOCATION_KNOWLEDGE",
+        "scope": "Exact native unaware boolean; not police coordinates, intention or chase."
+      }
+    },
+    "scope": "PUBLIC_EXPERIMENTAL_0.4",
+    "switch": "native_product_witness_0_4",
+    "verified_offline": true
+  },
+  "schema": "deepbide-telemetry-continuity/1",
+  "scope": "PUBLIC_REFERENCE_0.3",
+  "sources": {
+    "BATCH01": {
+      "label": "Historical mapping only, no raw capture distributed"
+    },
+    "BATCH02": {
+      "label": "Historical mapping only, no raw capture distributed"
+    },
+    "CP251": {
+      "label": "Historical mapping only, no raw capture distributed"
+    },
+    "LEGACY_MANIFEST": {
+      "label": "Historical mapping only, no raw capture distributed"
+    },
+    "MATRIX25": {
+      "label": "Historical mapping only, no raw capture distributed"
+    }
+  }
+}

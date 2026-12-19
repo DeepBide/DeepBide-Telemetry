@@ -1,10 +1,15 @@
 # DeepBide-Telemetry changelog
 
-## v1.3.0-rc.1 — 2026-12-12 (experimental prerelease)
+## 1.3.0 · 19 December 2026
 
+- Added an explicit 2.51 profile for both endpoints and pinned RedSocket 0.5.3 with official dependencies.
+- Added optional native handoff versions 0.1 through 0.4 on the existing local connection.
+  Version 0.4 remains experimental. The embedded row contract stays at cp25-native-candidate/0.3.
+- Added source-time bounds, progression and selective native observations with explicit availability.
+- Added scoped in-game checks on 2.51 and expanded the reference receiver and regression tests.
 - Optional NCPD nearby-only 0.2: independent nonzero POI identity with
   optional/absent root, bounded World poll and explicit invalidation;
-  no current-activity or completion claim. Default false; scoped native receipt, positive nearby semantics unverified.
+  no current-activity or completion claim. Default false; offline only.
 - Retain parent inventory scoped physical transport evidence, without
   treating it as validation of the new NCPD runtime.
 
@@ -14,7 +19,6 @@
 - Dedicated inventory ACK receipt after reconstruction; bounded source
   and receipt age, fail-closed lifecycle/recovery and strict compatibility.
 - New standalone consumer tests and focused synthetic cost evidence.
-  Scoped 2.51 startup, gameplay transport, inventory ACK and shutdown verified; no FPS or endurance claim. v1.2.0 remains stable.
 
 ## v1.2.0 — final candidate prepared 2026-11-28
 

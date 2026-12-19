@@ -1,27 +1,40 @@
-# Install, upgrade and remove DeepBide-Telemetry 1.3.0-rc.1 experimental prerelease
+# Install, upgrade and remove DeepBide-Telemetry 1.3.0
 
-The v1.2.0 parent is qualified within its documented scope for Cyberpunk 2077 2.5,
-Windows x64 (game executable file version 3.0.88.46235), with the
-separately installed dependencies and exact RedSocket 0.5.2 build
-listed in README.md. The 2.51 experimental pairing is validated for scoped native startup, gameplay transport and shutdown; see RELEASE.md.
+## 1.3.0 stable · Cyberpunk 2077 2.51 on Windows x64
+
+Use **[DeepBide-RedSocket 0.5.3](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.3)** with the official
+[CET 1.39.2](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.39.2),
+[RED4ext 1.32.1](https://github.com/WopsS/RED4ext/releases/tag/v1.32.1) and
+[redscript 0.5.32](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) downloads.
+Install dependencies separately. The transport requires a compatible Microsoft Visual C++ v14 x64 runtime.
+
+**Set `"game_version": "2.51"` in your local config.json and start the example receiver with
+`--game-version 2.51`.** The disabled template and receiver both default to 2.5.
+For the older game use [Telemetry 1.2.0](https://github.com/DeepBide/DeepBide-Telemetry/releases/tag/v1.2.0)
+and [RedSocket 0.5.2](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.2).
+
+See [RELEASE.md](RELEASE.md) for checks and limits.
+The 2.51 dependency hashes are under `dependency_profiles["2.51"]` in release-manifest.json.
+The RedSocket **mod ZIP** SHA-256 is `89ebad1e2ecefd2d7b1d8def5ec2df12a6870a69e904699c52ecd91da8e6d6e2`.
 
 For NCPD development keep the new flag false unless the consumer is
 explicitly compatible with the nearby-only 0.2 contract (`--ncpd-nearby`
 in the reference example). It cannot assert current engagement or terminal
-state. Do not mix with the old private 0.1 root/last-chance diagnostic.
+state. Do not mix with legacy 0.1 diagnostics.
 
-## Installation and upgrade from 1.0.0
+## Installation and upgrade
 
 1. Close Cyberpunk and its launcher. Back up the existing mod directory,
    configuration, and any local logs you intend to retain. Keep your
    official dependency installations and their original notices.
 2. Obtain the intended version's canonical mod ZIP and source ZIP from
-   the official distribution after publication. Verify SHA-256 against
+   the official distribution on GitHub. Verify SHA-256 against
    the maintainer's release checksums; on Windows use PowerShell
    `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>`. The GitHub
    automatically generated source archive is not the canonical ZIP.
+
 3. Extract into a temporary directory. Compare member hashes against
-   release-manifest.json. Select the exact game-version dependency profile: 2.5 uses DeepBide-RedSocket 0.5.2; 2.51 uses the experimental 0.5.3-rc.1 pairing, not the legacy fields. Back up your current installation and use the exact dependencies. Do not load parallel transport
+   release-manifest.json. Use the 2.51 dependency profile. Never load parallel transport
    versions or telemetry producers.
 4. Replace only the DeepBideTelemetry mod files under
    `bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/` in
@@ -34,7 +47,7 @@ state. Do not mix with the old private 0.1 root/last-chance diagnostic.
    For a clean start copy the template to config.json, replace both
    UUID placeholders with valid local canonical lowercase UUIDs
    (PowerShell `[guid]::NewGuid().ToString()`), set the receiver's
-   loopback port, set game_version to "2.51" for this pairing and enable only reviewed features. Keep host
+   loopback port and enable only reviewed features. Keep host
    127.0.0.1. Never paste another user's active config.
 6. From the extracted source root start your own compatible local
    receiver, e.g. `python -B examples/receiver.py --port 20770 --game-version 2.51`.
@@ -47,8 +60,7 @@ state. Do not mix with the old private 0.1 root/last-chance diagnostic.
 ## Profile selection
 
 The following table describes keys, not separate complete configs.
-Keep the template's game/schema/identity/loopback fields and other
-settings. All optional features remain off by default.
+Set the game version and local UUIDs as above. Keep the template schema and loopback address. All optional features remain off by default.
 
 | Key | Default | Scope when enabled |
 | --- | --- | --- |
@@ -62,6 +74,14 @@ settings. All optional features remain off by default.
 | inventory_current_0_1 | false | Optional acknowledged inventory chain; existing 0.5/2 s polls; nominal 10 s unchanged witness |
 | journal_verification_0_1 | false | Existing optional Journal verification contract |
 | target_live_contract_0_1 | false | Existing optional live-target contract; target_renewal_seconds=1.0 in earlier tested configuration |
+| native_product_handoff_0_1 | false | Experimental native rows over TCP. Requires expanded, context renewal, budget fence, fractional UTC and 0.5 s polling |
+| native_product_witness_0_2 | false | Requires handoff 0.1. Adds source-time evidence |
+| native_product_witness_0_3 | false | Requires 0.2. Adds scoped progression and legacy data |
+| native_product_witness_0_4 | false | Requires 0.3. Adds optional residual observations on the same connection |
+
+For experimental 0.4, enable the complete chain and run the matching example with
+`python examples/receiver.py --game-version 2.51 --native-handoff --native-witness --native-witness-03 --native-witness-04`.
+Keep these options disabled for an older consumer. The optional inventory and NCPD switches are separate.
 
 For legacy schema-0.03 consumers, start with baseline and all optional
 flags false. An old consumer may reject WORLD_TIME or fractional

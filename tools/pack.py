@@ -18,11 +18,42 @@ MOD_PREFIX = "bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/"
 RUNTIME_NAMES = ("init.lua", "config.example.json", "native_candidate_25.lua",
                  "native_equipment_25.lua", "native_stash_25.lua", "world_time.lua")
 COMMON_NAMES = ("README.md", "LICENSE", "PROTOCOL.md", "THIRD_PARTY.md", "CHANGELOG.md", "INSTALL.md", "RELEASE.md")
-SOURCE_EXTRAS = (".gitignore", ".gitattributes", "examples/receiver.py",
-                 "examples/test_receiver.py", "tools/pack.py",
-                 "examples/expanded_contract.py", "examples/expanded_reader.py", "examples/test_expanded_reader.py",
-                 "examples/cet_follow.py", "examples/test_cet_follow.py", "examples/test_world_time.py",
-                 "examples/test_inventory_current.py", "examples/test_ncpd_nearby.py")
+SOURCE_EXTRAS = (
+    ".gitattributes",
+    ".gitignore",
+    "CADENCE.md",
+    "CONTINUITY.md",
+    "examples/capability_continuity.json",
+    "examples/cet_follow.py",
+    "examples/expanded_contract.py",
+    "examples/expanded_reader.py",
+    "examples/legacy_witness.py",
+    "examples/receiver.py",
+    "examples/residual_camera_shard.py",
+    "examples/residual_police_effect.py",
+    "examples/residual_stats_quests.py",
+    "examples/test_c26_cadence.py",
+    "examples/test_c26_product_boundary.py",
+    "examples/test_c26_selective.py",
+    "examples/test_capability_continuity.py",
+    "examples/test_cet_follow.py",
+    "examples/test_expanded_reader.py",
+    "examples/test_inventory_current.py",
+    "examples/test_legacy_witness.py",
+    "examples/test_native_handoff.py",
+    "examples/test_native_historico.py",
+    "examples/test_native_recovery_03.py",
+    "examples/test_native_version03.py",
+    "examples/test_native_version04.py",
+    "examples/test_native_witness.py",
+    "examples/test_ncpd_nearby.py",
+    "examples/test_receiver.py",
+    "examples/test_residual_camera_shard.py",
+    "examples/test_residual_police_effect.py",
+    "examples/test_residual_stats_quests.py",
+    "examples/test_world_time.py",
+    "tools/pack.py",
+)
 MANIFEST = "release-manifest.json"
 
 
@@ -57,28 +88,48 @@ def manifest(files):
         raise ValueError("PACKAGE_ALLOWLIST_MISMATCH")
     hashes = {n: sha(canonical(raw)) for n, raw in sorted(files.items())}
     runtime = {n: hashes[prefix+n] for n in RUNTIME_NAMES}
-    return {"product": "DeepBide-Telemetry", "version": "1.3.0-rc.1",
-            "scope": "EXPERIMENTAL_PRERELEASE", "qualification_prepared_date": "2026-12-12", "license": "MIT",
+    return {"product": "DeepBide-Telemetry", "version": "1.3.0",
+            "scope": "STABLE_CP251_WINDOWS_X64", "qualification_prepared_date": "2026-12-19", "license": "MIT",
+            "runtime_build": "1.3.0-rc.2",
             "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
             "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-            "qualification": "CP251_NATIVE_STARTUP_GAMEPLAY_TRANSPORT_SHUTDOWN_PASS_SCOPED",
-            "game_version_profile": {"default":"2.5","explicit_candidates":["2.5","2.51"],"schema":"0.03","native_2_51_qualification":"SCOPED_ONE_SESSION","parent_commit":"73e43525e4bb2f5aea02ed8e1d54ebbfba369e8f"},
-            "physical_revision": "CP251_NATIVE_ONE_SESSION_AND_RETAINED_HISTORICAL_PARENT_EVIDENCE",
-            "physical_producer_commit": "df158bef3b2aac1112d5552c660f4a03b9aa6c0d",
-            "physical_runtime_tree_sha256": "d7e6ab153bb1027636940128e31e697450df2d96d61c6d52ed5707436dc74736",
+            "qualification": "GOG_CP251_TWO_ATTENDED_SESSIONS_SCOPED",
+            "native_04_contract": {
+                "version": "0.4", "config_key": "native_product_witness_0_4",
+                "default": False, "requires": "native_product_witness_0_3",
+                "row_contract": "cp25-native-candidate/0.3", "product_admission": "REVIEW_ONLY",
+                "new_port": False, "native_budget_rows_per_window": 24,
+                "physical_qualification": "EXPERIMENTAL_NOT_FULLY_QUALIFIED"},
+            "native_03_contract": {
+                "version": "0.3", "config_key": "native_product_witness_0_3",
+                "default": False, "requires": "native_product_witness_0_2",
+                "product_admission": "REVIEW_ONLY", "new_port": False,
+                "physical_qualification": "EXPERIMENTAL_NOT_FULLY_QUALIFIED",
+                "consumer_policy": "INDEPENDENT"},
+            "native_witness_contract": {"version":"0.2","config_key":"native_product_witness_0_2",
+                "default":False,"requires":"native_product_handoff_0_1",
+                "basis":["PRE_READ_LOWER_BOUND","CALLBACK_AFTER_EVENT_UPPER_BOUND","SNAPSHOT_SOURCE_LOWER_BOUND","UNQUALIFIED"],
+                "source_and_ingress_ttl_seconds":6,"no_new_sensor_or_port":True,
+                "physical_qualification": "EXPERIMENTAL_NOT_FULLY_QUALIFIED","consumer_policy": "INDEPENDENT"},
+            "native_handoff_contract": {"version":"0.1","config_key":"native_product_handoff_0_1",
+                "default":False,"observation_type":"NATIVE_CANDIDATE_HANDOFF","row_contract":"cp25-native-candidate/0.3",
+                "product_admission":"REVIEW_ONLY","source_and_ingress_ttl_seconds":6,
+                "physical_qualification": "EXPERIMENTAL_NOT_FULLY_QUALIFIED","consumer_policy": "INDEPENDENT"},
+            "game_version_profile": {"default":"2.5","explicit_candidates":["2.5","2.51"],
+                                     "schema":"0.03","native_2_51_qualification":"ATTENDED_SCOPED"},
+            "physical_revision": "CP251_GOG_3.0.88.65183_TWO_SESSIONS_2026_12_19",
+            "physical_runtime_tree_sha256": "7a4412bbfaa072b0cfba1591f25d4d1388811f57cf430d2933545ca87565580f",
             "performance_qualification": "SYNTHETIC_OFFLINE_COST_SAMPLE_ONLY_NO_NEW_FPS_OR_SOAK",
-            "inventory_as_tested_parent_commit": "ae8443d9da7932acf27bc273ce47956648fbe343",
-            "inventory_as_tested_parent_runtime": "4d8dc19b360bbe5159bffa9b27edb00b2803982e61a9f1ccc52e322a78a711b4",
             "ncpd_nearby_contract": {"version":"0.2","config_key":"ncpd_poi_nearby_0_2",
                                      "default":False,"scope":"NEARBY_ONLY","nominal_poll_seconds":4,
                                      "max_mappins":512,"max_candidates":8,"soft_os_clock_budget_ms":5,
                                      "source_and_ingress_ttl_seconds":6,"menu_ttl_seconds":2,
-                                     "physical_qualification":"CP251_8_CONTRACT_FRAMES_POSITIVE_NEARBY_UNVERIFIED"},
+                                     "physical_qualification":"NEARBY_ONLY_NO_CP251_SEMANTIC_QUALIFICATION"},
             "inventory_current_contract": {"version": "0.1", "config_key": "inventory_current_0_1",
                                            "default": False, "nominal_poll_seconds": 2.0,
                                            "nominal_unchanged_seconds": 10.0, "max_witness_bytes": 1024,
                                            "source_and_ingress_ttl_seconds": 30,
-                                           "physical_qualification": "CP251_28_ACK_SCOPED_TRANSPORT"},
+                                           "physical_qualification": "CP251_SCOPED_SNAPSHOTS_AND_UNCHANGED_NOT_ALL_ACKS"},
             "context_renewal_contract": {"version": "0.1", "config_key": "context_renewal_0_1",
                                          "default": False, "profile": "expanded",
                                          "nominal_poll_seconds": 0.5},
@@ -86,10 +137,10 @@ def manifest(files):
                                              "default": False, "scope": "BASE_ONLY_POST_BUDGET_BARRIER"},
             "fractional_source_utc": {"config_key": "source_utc_fractional_0_1", "default": False,
                                       "source": "CET_SQLITE_VFS_UTC", "fallback": "WHOLE_SECONDS",
-                                      "physical_qualification": "ATTEMPT13_RECEIVED_SCOPED"},
+                                      "physical_qualification": "HISTORICAL_1_2_0_SCOPED"},
             "world_time_contract": {"version": "0.1", "config_key": "world_time_0_1",
                                     "default": False, "nominal_sample_seconds": 1.0,
-                                    "physical_qualification": "ATTEMPT13_RECEIVED_SCOPED"},
+                                    "physical_qualification": "HISTORICAL_1_2_0_SCOPED"},
             "cet_follow_contract": {"version": "0.1", "opt_in": True,
                                     "distribution": "SOURCE_ARCHIVE_ONLY",
                                     "current_producer_attested": False},
@@ -99,7 +150,7 @@ def manifest(files):
             "legacy_dependency_fields_scope": "2.5_ONLY",
             "dependency_profiles": {
                 "2.5": {"redsocket_version":"0.5.2","mod_sha256":"3ff795b8ab8e0e3d56912955349c07a47e7112e056be6128f22e8a15c4e4fbb3","dll_sha256":"40c76ec43cf56f16ca40d7441e8bdd108d1794b4d52cca00110b57328ec9a245","cet_api":"0.5.2-rc.3"},
-                "2.51": {"redsocket_version":"0.5.3-rc.1","mod_sha256":"b71db1455bcb90aee548252e595db0249c1c7fea2112f71d1fa3d469d51e5910","dll_sha256":"9dda899ea3239c4ff89a16992f3f22c23dc6a88fbc5f6eedd56cafb178675406","cet_api":"0.5.2-rc.3","cet_zip_sha256":"8b7e7b6c2524c17eb4feddfe7a5af48f76fd153b1a7a2fe7a0aca77cf74e2445","red4ext_artifact_sha256":"511aa90b2ee652856e8657471f75f0be24b0f5aa82c4a95692e522a789744c17","native_qualification":"SCOPED_ONE_SESSION","scope":"EXPERIMENTAL_PAIRING"}},
+                "2.51": {"cet_api": "0.5.2-rc.3", "cet_version": "1.39.2", "cet_zip_sha256": "0c2de43a02221e77c5ba80b07cd016ec42d9c59f5e4fdb21b391b03a777fb471", "dll_sha256": "fe5e8a848e92fd53bd2233e87183bb87cea2021b86cdc3ee1024bfe6271a73da", "mod_sha256": "89ebad1e2ecefd2d7b1d8def5ec2df12a6870a69e904699c52ecd91da8e6d6e2", "native_qualification": "ATTENDED_SCOPED", "red4ext_artifact_sha256": "899e307ba775cfd4a4b58e60d187159ec3060a7375387b07caca8dede8c622c1", "red4ext_commit": "01c0260692f869b1934c78e5243b4c1628132e7e", "red4ext_version": "1.32.1", "redscript_version": "0.5.32", "redscript_zip_sha256": "882c57a80b07e453bc8a34cd8430f460aceed789581de8743638e19dcfb7936f", "redsocket_version": "0.5.3", "redsocket_build": "0.5.3-rc.2", "scope": "STABLE_CP251_WINDOWS_X64"}},
             "source_format": "UTF8_LF_CANONICAL_LUA", "zip_creator_system": 3,
             "runtime_tree_sha256": sha(json_bytes(runtime)), "files": hashes}
 
@@ -110,7 +161,7 @@ def archive(files):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as z:
         for name, raw in sorted(all_files.items()):
-            entry = zipfile.ZipInfo(name, (2026, 12, 2, 0, 0, 0))
+            entry = zipfile.ZipInfo(name, (2026, 12, 19, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             z.writestr(entry, raw)
