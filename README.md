@@ -1,26 +1,48 @@
-# DeepBide-Telemetry for Cyberpunk 2077
+# DeepBide Telemetry 2.0.0
 
-Read-only, opt-in game-state observations for local applications. Build your
-own tools, companion applications, experiments or integrations using a
-documented TCP JSONL protocol. No particular assistant, account, cloud
-service, database or HUD is required.
+Local telemetry for Cyberpunk 2077 2.51 on Windows x64. Keep your existing configuration and receiver when upgrading from 1.3.0.
 
-## 1.3.0 stable · Cyberpunk 2077 2.51 on Windows x64
+- **DeepBide-Telemetry-2.0.0-mod.zip** contains the game files. Copy only the bin subtree. Collection stays off until configured.
+- **DeepBide-Telemetry-2.0.0-sdk.zip** is optional for Python 3.11 developers. Applications can prepare settings, select event families and buffer slow consumers. Keep the SDK outside the game.
+- **DeepBide-Telemetry-2.0.0-source.zip** includes both, the reference receiver, offline tests and build tools. Check the named downloads against SHA256SUMS.txt.
 
-Use **[DeepBide-RedSocket 0.5.3](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.3)** with the official
-[CET 1.39.2](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.39.2),
-[RED4ext 1.32.1](https://github.com/WopsS/RED4ext/releases/tag/v1.32.1) and
-[redscript 0.5.32](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) downloads.
-Install dependencies separately. The transport requires a compatible Microsoft Visual C++ v14 x64 runtime.
+Install [RedSocket 0.5.3](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.3), [CET 1.39.2](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.39.2), [RED4ext 1.32.1](https://github.com/WopsS/RED4ext/releases/tag/v1.32.1) and [redscript 0.5.32](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) separately. Follow [installation and migration](https://github.com/DeepBide/DeepBide-Telemetry/blob/v2.0.0/INSTALL.md). For Cyberpunk 2.5 keep Telemetry 1.2.0 with RedSocket 0.5.2.
 
-**Set `"game_version": "2.51"` in your local config.json and start the example receiver with
-`--game-version 2.51`.** The disabled template and receiver both default to 2.5.
-For the older game use [Telemetry 1.2.0](https://github.com/DeepBide/DeepBide-Telemetry/releases/tag/v1.2.0)
-and [RedSocket 0.5.2](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.2).
+The optional progression renewal flag supplies newly sampled level and street cred even when values stay unchanged. It requires the complete native 0.4 profile on 2.51. TCP 0.03 and the inner cp25-native-candidate/0.3 contract remain unchanged. Review [the protocol](https://github.com/DeepBide/DeepBide-Telemetry/blob/v2.0.0/PROTOCOL.md) before enabling advanced features.
 
-See [INSTALL.md](INSTALL.md) for setup and [RELEASE.md](RELEASE.md) for checks and limits.
-The 2.51 dependency hashes are under `dependency_profiles["2.51"]` in release-manifest.json.
-The RedSocket **mod ZIP** SHA-256 is `89ebad1e2ecefd2d7b1d8def5ec2df12a6870a69e904699c52ecd91da8e6d6e2`.
+## Validation and limits
+
+An attended GOG 2.51 session with the same Lua and SDK code accepted 1,753 messages, including 16 paired level and street cred samples with 15 renewals. Separate offline tests compared 4,026 frames across four existing profiles and exercised local TCP reconnects and simulated producer callbacks. Physical reconnection and frame-rate impact remain unverified. No minimum reporting frequency is guaranteed. Native handoff remains experimental. Use trusted loopback clients only and protect local diagnostic logs.
+
+## Developer resources
+
+[SDK guide](sdk/README.md) · [Wire format](PROTOCOL.md) · [Changes](CHANGELOG.md) · [Credits and third-party notices](THIRD_PARTY.md) · [MIT license](LICENSE)
+
+From the source root, run python -B -m unittest discover -s examples and python -B -m unittest discover -s sdk. Some producer tests require Lupa with LuaJIT. Use python -B tools/pack.py --output mod.zip to reproduce the game archive and python -B tools/pack.py --sdk-output sdk.zip for the SDK. Use new output paths. The canonical source ZIP excludes repository automation.
+
+## Privacy and security
+
+When enabled, baseline sends game-state observations to the configured
+IPv4 loopback receiver; non-loopback destinations are refused. Observations
+can contain game text, quest/objective hashes, item/entity identifiers,
+inventory, world coordinates, timestamps and local UUIDs. The included
+example does not transmit them elsewhere or persist raw frames. It retains
+bounded in-memory state; another receiver can have different behavior.
+There is no TLS or peer authentication. Any local process may impersonate
+a peer; do not expose, tunnel or forward the port to untrusted parties.
+Do not use for sensitive personal data or security-critical decisions.
+
+CET and its dependencies can create ordinary logs and local framework files.
+The expanded profile writes additional CANDIDATE_JSON rows to
+local CET logs and may expose detailed gameplay information. Do not publish
+raw logs, configs, identifiers, saves, screenshots or game data. Do not
+interpret a heartbeat as proof of fresh world state. UNKNOWN/UNAVAILABLE
+are not ABSENT. The producer has no built-in remote analytics service,
+updater or game-control command interface.
+
+## Reference for existing 1.3.0 consumers
+
+The following overview and reader documentation describe the original profiles. For the new SDK, renewal, packaging and evidence use the 2.0.0 guides above. [Archived 1.3.0 guide](https://github.com/DeepBide/DeepBide-Telemetry/tree/v1.3.0)
 
 ## What it provides
 
@@ -44,313 +66,6 @@ unchanged gameplay readings. See PROTOCOL.md for scoped meaning, explicit
 availability and freshness rules. Optional world time, fractional source UTC,
 BASE recovery provenance and the rotation-aware source-only reader are included.
 This mod does not play the game, write saves, give advice or display a HUD.
-
-## Install and run locally
-
-1. Close the game and launcher. Back up your existing mod files/configuration
-   and follow the RedSocket release instructions. Never load two versions of
-   the same transport or two competing telemetry producers at once.
-2. Extract the mod ZIP separately and copy its **bin/** tree into the game
-   root. The target is
-   `bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/`.
-   Keep the release manifest and documents outside the game directory.
-   Do not overwrite unrelated files. The example receiver is in the
-   separate source archive, not in the installable mod ZIP.
-3. Choose an unused IPv4 loopback port (default 20770). Extract the source
-   ZIP and start the included local example from its root:
-   `python examples/receiver.py --port 20770 --game-version 2.51`.
-   It listens on 127.0.0.1 only, accepts a single connection at a time, keeps
-   temporary state in memory and prints aggregate counts when a connection
-   ends. Stop it with Ctrl+C. If the port is in use, use another port and set
-   the same value in the configuration; never stop an unrelated service.
-4. In the installed mod directory, copy config.example.json to config.json.
-   Set `"game_version": "2.51"` for this release. The template is disabled by default. Replace both UUID placeholders with
-   valid canonical lowercase UUIDs; choose a persistent local user label and
-   a logical run label (PowerShell: `[guid]::NewGuid().ToString()`, twice).
-   These are local correlation IDs, not credentials. Keep host 127.0.0.1,
-   native_candidate_profile "baseline" and optional flags false for the
-    baseline profile. For the advanced profile, set native_candidate_profile
-    to "expanded". A historical advanced test also set
-    journal_verification_0_1 and target_live_contract_0_1 to true and
-    target_renewal_seconds to 1.0. Keep the remaining timing defaults. Set
-   native_candidate_25 to true only when ready to share observations with
-   your trusted local receiver. No active config.json is shipped.
-5. Start Cyberpunk normally and load a game. The example acknowledges valid
-   frames. It is a developer demonstration, not a dashboard or certified
-   consumer. Its default receive-age TTL is ten seconds, independently of
-   the sender's poll interval; an unchanged fact can legitimately expire.
-   See PROTOCOL.md to build your own consumer. Use port values 1-65535 and
-   supported optional timing values 0.1-300 seconds. Arbitrary settings
-   have not been physically qualified.
-
-To disable, close the game and set native_candidate_25 to false (or remove
-the active configuration). To uninstall, close the game and launcher,
-stop only your own receiver, remove only the DeepBideTelemetry directory,
-and restore your prior backups if needed. Remove RedSocket separately only
-if no other installed mod needs it, following its own instructions.
-
-### Optional nearby NCPD marker (1.3.0)
-
-Enable `ncpd_poi_nearby_0_2=true` only with the expanded current-context
-profile and a reviewed compatible consumer (`--ncpd-nearby` in the reference
-example). A nonzero discovered POI identity is independent of an optional
-quest root. At most one bounded World marker array every four seconds; no
-Map fallback, no extra service. NEARBY is not CURRENT or completed.
-See PROTOCOL.md for limits and expiry. Default false. New delta offline only.
-
-### Optional acknowledged inventory renewal (1.3.0)
-
-Set `inventory_current_0_1=true` only with a consumer that implements the
-new atomic inventory ACK contract. It reuses the existing 2-second native
-inventory read, sends the initial/recovery full snapshot and normal deltas,
-and sends a compact equality witness at nominal 10-second intervals if
-unchanged. No additional native list read, full-state hash or periodic full
-snapshot. Invalid reads revoke the scope, not imply missing possessions.
-The new reference receiver supports `--inventory-current`; older consumers
-must keep the flag false. See PROTOCOL.md for chain and expiry details.
-See [release notes](RELEASE.md) for in-game observations and limits on ACK evidence.
-
-### Opt-in current-context renewal (1.2.0)
-
-For a consumer that expires unchanged context quickly, configure the following
-in the active config.json, keeping the required local identity, game/schema,
-host/port and other settings from the template:
-
-```json
-{
-  "native_candidate_25": true,
-  "native_candidate_profile": "expanded",
-  "poll_interval_seconds": 0.5,
-  "context_renewal_0_1": true,
-  "native_budget_fence_0_1": true,
-  "world_time_0_1": true,
-  "source_utc_fractional_0_1": true,
-  "journal_verification_0_1": false,
-  "target_live_contract_0_1": false
-}
-```
-
-This is the optional expanded configuration fragment exercised in the 1.2.0
-attended trial, not a complete configuration file. Each new flag is false
-by default; omission is equivalent to false. Enable only the features your
-consumer explicitly supports. WORLD_TIME is a new optional TCP type; older
-consumers must not enable it without admission. Fractional UTC requires a
-compatible timestamp parser. The budget fence requires context renewal.
-See [INSTALL.md](INSTALL.md) for safe upgrade, profile and verification steps. The enabled option
-requires expanded and a 0.5-second poll (omitting the poll uses 0.5).
-Invalid combinations are rejected before socket creation or registration.
-Keep Journal and target-live options at your consumer's supported settings;
-the existing Journal verification contract can also coexist with renewal.
-
-During positively witnessed gameplay, the option renews MENU_STATE,
-COMBAT_STATE, ACTIVE_QUEST and ACTIVE_OBJECTIVE from genuine current reads,
-even when the values are unchanged, at a nominal 0.5-second cadence. It
-does not relabel cached values, change schema 0.03, expand a consumer's TTL,
-or claim a maximum delivery interval. At most one renewal per type per
-eligible poll (nominally up to eight observations/s across these four).
-Normal changes, other observations and heartbeat retain their own behavior.
-No catch-up burst after a stall. Unknown or failed reads are not refreshed;
-ordinary menus, loading and disconnected epochs do not receive the new
-periodic gameplay renewal. Combat=true is still a real observation, not
-permission to intervene. See [PROTOCOL.md](PROTOCOL.md#opt-in-current-context-renewal-01)
-for the safety boundaries and receiver responsibilities.
-
-## Privacy and security
-
-When enabled, baseline sends game-state observations to the configured
-IPv4 loopback receiver; non-loopback destinations are refused. Observations
-can contain game text, quest/objective hashes, item/entity identifiers,
-inventory, world coordinates, timestamps and local UUIDs. The included
-example does not transmit them elsewhere or persist raw frames. It retains
-bounded in-memory state; another receiver can have different behavior.
-There is no TLS or peer authentication. Any local process may impersonate
-a peer; do not expose, tunnel or forward the port to untrusted parties.
-Do not use for sensitive personal data or security-critical decisions.
-
-CET and its dependencies can create ordinary logs and local framework files.
-The expanded profile writes additional CANDIDATE_JSON rows to
-local CET logs and may expose detailed gameplay information. Do not publish
-raw logs, configs, identifiers, saves, screenshots or game data. Do not
-interpret a heartbeat as proof of fresh world state. UNKNOWN/UNAVAILABLE
-are not ABSENT. The producer has no built-in remote analytics service,
-updater or game-control command interface.
-
-## Evidence and limitations
-
-### Development and validation history
-
-This release is the culmination of months of iterative development and
-validation, not the result of a single short gameplay test. Throughout
-development we performed hundreds of automated test-case executions and
-regression checks, including repeated runs against successive revisions,
-as well as hands-on in-game investigations, integration tests, controlled
-connection failures, independent source reviews, and corrections followed
-by targeted retesting. For example, selected earlier regression runs
-recorded 144/144, 101/101 and 135/135 passing checks. These counts describe
-test executions, not a count of unique test cases or gameplay sessions.
-
-Earlier in-game investigation covered selected scenarios in 20 families
-of telemetry observations, with two further advanced investigations closed
-within their defined scope. The final release qualification runs described
-below are representative checks of the exact v1.0.0 runtime files,
-building on that longer body of evidence. Earlier tests covered the
-revisions and scenarios exercised at the time; they do not imply universal
-coverage of every game state.
-
-### v1.0.0 final release qualification (historical evidence)
-
-On 26 November 2026, the exact four Lua files in v1.0.0 were tested
-in a short, attended real gameplay session with the above transport/runtime
-and enabled baseline configuration (local trial UUIDs). A receiver using
-the included reference consumer accepted 673 frames: 518 observations and
-155 heartbeats, zero rejections/invalid frames/transport errors. A controlled
-EOF recovered in 5 seconds with a new producer epoch and complete inventory
-baseline while a separate HUD connection remained bound. An ordinary save
-reload changed transport epochs, revoked old world facts and recovered a
-fresh world/inventory baseline. Normal shutdown unloaded the transport;
-test installation was restored. The trial used a 300-second consumer TTL,
-not the example default. This is scoped protocol/lifecycle evidence, not an
-independent audit of every native value, HUD pixel proof, or an FPS/soak test.
-
-The same four Lua files and the same RedSocket runtime were also tested
-in an approximately 13-minute attended gameplay session on 26 November,
-with expanded enabled and the optional Journal/target contracts active.
-The bounded receiver accepted 1,682 frames (1,329 observations, 353
-heartbeats), with no invalid frames, rejections or transport errors during
-reception. Controlled EOF recovered in 5.032 seconds; ordinary reload
-revoked the old world state and recovered inventory and Journal baselines
-in fresh connection epochs. The separate HUD route answered five binding
-challenges (not visual HUD verification). Ordinary terminal cleanup and
-loader unload were observed after the receiver's bounded window ended;
-eight subsequent connection-failure warnings were expected with no receiver.
-
-The two protected capture segments and retained rotated CET logs were
-reconciled after exit: 1,545 native records, three opened and closed
-generations, no missing sequence numbers or conflicting duplicates. The
-standalone reader and original replay accepted those records; 40 complete
-93-perk reads and 11 complete stash snapshots were observed. Seven
-unoffered references were explicitly reported on the controlled disconnect;
-two stash snapshots were interrupted at lifecycle boundaries. The overall
-reader correctly reports an incomplete capture when source loss is present;
-later generations closed without reported loss. This does not establish
-continuous live capture, lossless delivery, or the correctness of every
-possible native value.
-
-Existing ingame family validation and independent source review with
-remediation were retained. Nine focused LuaJIT integration cases and the
-standalone base/expanded tests support this release. An earlier attended
-75-second-per-profile A/B on a prior revision observed 144.49 vs 146.78
-mean displayed FPS (baseline vs expanded). One comparison does not establish
-a general performance effect. The final build's new FPS capture did not
-run because of measurement-tool errors; no final-build FPS or soak claim
-is made. Other game versions, arbitrary dependency combinations and
-non-Windows systems are outside the tested scope. No acquisition causality,
-exact weapon-wall binding or universal consumer/advice guarantee.
-
-### v1.2.0 cumulative qualification (scoped)
-
-Version 1.2.0 collects the previously unpublished 1.1.0 work, the world
-clock and fractional UTC in one distribution. The final six runtime
-members (five Lua files and the disabled template) are byte-identical
-to the producer used in the attended 28 November 2026 final trial,
-commit `82a5ea5bb9fbb9995f1f8b0a1633e1d421c60b24`.
-
-| Capability | Evidence and limits |
-| --- | --- |
-| Baseline/expanded, Journal and live-target | Historical v1.0.0 attended evidence above; not every optional combination re-exercised in 1.2.0 |
-| Current context renewal and native budget fence | Earlier integrated trial of the cumulative budget-fence runtime: 4/4 requests completed, 3 BASE recoveries, 6 real barriers and 43 reported loss indicators; 96/99 complete assemblies. Native capture remained incomplete; no claim of recovered lost events |
-| Native WORLD_TIME and fractional UTC | Final attended trial: 1,478 accepted TCP observations, 0 rejected, one connection opened and closed; 163 clock rows (158 observed with fractional UTC, 5 unavailable). Day, hour, minute, second, absolute world seconds and playthrough counter present in all 158 positives. No sequence gaps reported |
-| Expanded stream in final trial | 232 rows accepted by the standalone reader on readback, one opened/closed generation, GAMEPLAY_END, no SOURCE_GAP or reported dropped events; 15 UNKNOWN rows preserved |
-| Source-only CET rotation follower | Offline filesystem tests and reconstruction of 449 previously recorded rows across a synthetic 5 MiB rotation; one unread archive row recovered, no rejects, 16 UNKNOWN and interrupted stash preserved. Earlier integrated private collector observed a verified rotation; not a physical certification of the public Python follower |
-| World clock interpretation | Signed changes, rollover, invalidation and optional skip callback tested offline. No independent HUD clock comparison, sleep/skip causal proof, playthrough persistence/semantics or unique save-reload attribution established |
-| Freshness | Final observed clock source-to-capture median 0.341 s, p95 0.604 s, max 0.715 s; 0/157 adjacent observed pairs expired before the next capture under the 2 s source deadline. Earlier whole-second trial: 188/408. Non-controlled comparison, not a universal latency bound or pure network latency |
-
-The final trial used the documented expanded opt-in configuration with
-Journal and live-target extensions disabled. The independent application
-successfully used the clock in a time-window hint; this does not certify
-any application, door state, mission completion or advice policy.
-No new FPS, frame-time or soak measurements were made for 1.2.0.
-Preserve the earlier performance evidence only for its tested revisions.
-No other game version, platform or dependency combination is certified.
-
-Historical offline regression evidence includes 20 LuaJIT executions for
-the budget-fence work, 12 clock-specific and 9 fractional-UTC checks
-against exact producer revisions, and a synthetic TCP check of fractional
-timestamps with the integration receiver. These are test executions,
-not unique cases or additional physical sessions. All previously qualified
-runtime behaviors, opt-in defaults and failure boundaries are retained.
-See [RELEASE.md](RELEASE.md) for the package scope and outstanding limits.
-
-### Optional world clock
-
-WORLD_TIME provides current hour/minute, native day, absolute world
-seconds when available and a separate optional playthrough counter.
-It uses existing UI/world/connection lifecycle and TCP ACK path, at a
-nominal 1 s cadence, without modifying game clocks or saves. The world
-counter includes initial offsets and jumps; it is not elapsed playtime.
-The optional skip-finish callback is a witness, never cause attribution.
-Missing, unavailable or stale values must not be treated as current.
-See PROTOCOL.md for exact ranges, continuity and negative observations.
-
-### Optional fractional source UTC
-
-`source_utc_fractional_0_1` is false by default. When enabled, the
-producer uses the existing CET per-mod SQLite handle for the constant scalar
-query `SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')`. SQLite obtains UTC
-from its VFS clock. No table data is read, written, attached or exported.
-No new dependency, database creation by this mod, native module or network
-call is needed. A fresh prepared statement is finalized on every query.
-The three fractional digits represent the source clock's reported value,
-not guaranteed millisecond accuracy.
-
-For MENU_STATE, the Journal pair, COMBAT_STATE and observed WORLD_TIME,
-take UTC before the actual native read. Never derive it from world time,
-elapsed updates, CPU time, receiver arrival or cached samples. The source
-validates the result's canonical shape and the surrounding whole-second
-UTC readings. A genuine second rollover is allowed. On missing/failed
-provider, inconsistent clock or statement failure, log a single sanitized
-notice and use original whole-second UTC for the remainder of that mod
-load. Other types, heartbeat and negative WORLD_TIME retain prior behavior.
-No new cadence, burst, ACK/native budget or TTL change. WORLD_TIME stays
-nominal 1 s and renewed BASE nominal 0.5 s.
-
-The existing timestamp field accepts YYYY-MM-DDTHH:MM:SSZ and, with this
-option, YYYY-MM-DDTHH:MM:SS.sssZ. Old consumers with a fixed-width parser
-must review compatibility before opt-in. The fractional value is a
-conservative pre-read source time, not a receiver-ingress or peer-identity
-receipt. Consumers must preserve it and continue enforcing source UTC,
-monotonic ingress, lifecycle and freshness independently. Do not retime
-old captures or treat fractional format as proof of clock precision or
-low latency. The source path has Windows SQLite/LuaJIT offline fixture evidence and
-scoped actual CET evidence from the final attended trial above. No
-universal timing, accuracy, FPS or cancellation-free guarantee follows.
-
-## Verify and reproduce
-
-The source ZIP contains canonical editable Lua, the Python reference
-receiver, expanded reader with CET follow, tests, documentation and a
-standard-library packer. The source and
-mod manifests pin file hashes, the runtime tree and the five Lua file hashes.
-This repository's main-branch README may receive documentation-only updates
-after a release. For exact verification and reproduction, use the canonical
-source ZIP from the matching release or its frozen version tag, not a later
-main-branch checkout. Repository-only branding assets are not part of the
-canonical source or mod manifest.
-From the extracted source root:
-
-- `python -B examples/test_receiver.py` — base synthetic tests.
-- `python -B examples/test_expanded_reader.py` — expanded synthetic tests.
-- `python -B examples/test_cet_follow.py` — rotation, privacy and continuity tests.
-- `python -B examples/test_world_time.py` — optional world clock, ranges, sequence, invalidation and TTL.
-- `python -B -m unittest discover -s examples -p "test_*.py"` — all standalone tests.
-- `python -B tools/pack.py` — verify exact release source.
-- `python -B tools/pack.py --output path/to/new-mod.zip` — reproduce
-  the exact mod-layout ZIP (output must not already exist).
-
-The packer rejects changed/noncanonical bytes rather than silently fixing
-them. Modified source requires its own manifest/version. GitHub-generated
-ZIPs have different archive metadata; compare the provided release ZIP
-checksums. This is not a cryptographic signature or malware certification.
 
 ## Independent expanded reader
 

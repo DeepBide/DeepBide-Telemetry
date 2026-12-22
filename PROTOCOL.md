@@ -1,6 +1,6 @@
 # DeepBide-Telemetry wire guide
 
-Version 1.3.0 for Cyberpunk 2077 2.51. The game producer
+Version 2.0.0 for Cyberpunk 2077 2.51. The game producer
 does not depend on a particular consumer, assistant, database or HUD. No game
 version, dependency binary or producer identity is authenticated by this
 protocol alone. The example is for a local developer, not an approved deployment.
@@ -747,3 +747,7 @@ Forward hints can prioritize fresh reads of existing sources under the same budg
 
 See [INSTALL.md](INSTALL.md) for matching producer and receiver options and
 [RELEASE.md](RELEASE.md) for the limits of the in-game evidence.
+
+## Optional progression renewal
+
+The optional progression_renewal_0_1 switch defaults to false when omitted. Set it only for a compatible 2.51 producer and native wrapper 0.4. The row contract remains cp25-native-candidate/0.3 and the TCP schema stays 0.03. Unchanged values can now be offered on a new sample. Check both fields independently and validate timestamps, gaps, session and menu state. Every additional report consumes row budget. Under pressure a gap can occur. No fixed latency is guaranteed. To disable renewal, omit the key or set it to false before startup.

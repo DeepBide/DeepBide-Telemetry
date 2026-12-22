@@ -1,3 +1,9 @@
+# 2.0.0 (2026-12-22)
+
+- Separate optional Python 3.11 SDK with programmatic configuration, validated family selection and bounded buffering.
+- Optional renewal for progression on CP 2.51 with wrapper 0.4. Disabled by default.
+- Same wire schema and disabled example configuration as 1.3.0.
+
 # DeepBide-Telemetry changelog
 
 ## 1.3.0 · 19 December 2026

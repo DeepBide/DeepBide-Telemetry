@@ -18,7 +18,9 @@ MOD_PREFIX = "bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/"
 RUNTIME_NAMES = ("init.lua", "config.example.json", "native_candidate_25.lua",
                  "native_equipment_25.lua", "native_stash_25.lua", "world_time.lua")
 COMMON_NAMES = ("README.md", "LICENSE", "PROTOCOL.md", "THIRD_PARTY.md", "CHANGELOG.md", "INSTALL.md", "RELEASE.md")
-SOURCE_EXTRAS = (
+SDK_NAMES = ('LICENSE', 'MIGRATION.md', 'README.md', 'SHA256SUMS', 'THIRD_PARTY.md', 'deepbide_telemetry/__init__.py', 'deepbide_telemetry/config.py', 'deepbide_telemetry/expanded_contract.py', 'deepbide_telemetry/legacy_witness.py', 'deepbide_telemetry/receiver.py', 'deepbide_telemetry/residual_camera_shard.py', 'deepbide_telemetry/residual_police_effect.py', 'deepbide_telemetry/residual_stats_quests.py', 'example.py')
+SOURCE_EXTRAS = tuple("sdk/" + k for k in SDK_NAMES) + (
+    "sdk/test_sdk.py",
     ".gitattributes",
     ".gitignore",
     "CADENCE.md",
@@ -88,12 +90,13 @@ def manifest(files):
         raise ValueError("PACKAGE_ALLOWLIST_MISMATCH")
     hashes = {n: sha(canonical(raw)) for n, raw in sorted(files.items())}
     runtime = {n: hashes[prefix+n] for n in RUNTIME_NAMES}
-    return {"product": "DeepBide-Telemetry", "version": "1.3.0",
-            "scope": "STABLE_CP251_WINDOWS_X64", "qualification_prepared_date": "2026-12-19", "license": "MIT",
-            "runtime_build": "1.3.0-rc.2",
+    return {"product": "DeepBide-Telemetry", "version": "2.0.0",
+            "scope": "STABLE_CP251_WINDOWS_X64", "qualification_prepared_date": "2026-12-22", "license": "MIT",
+            "runtime_build": "2.0.0",
             "license_scope": "ORIGINAL_DEEPBIDETELEMETRY_CODE_AND_DOCUMENTATION",
             "provenance_review": "SCOPED_SOURCE_HISTORY_REVIEW",
-            "qualification": "GOG_CP251_TWO_ATTENDED_SESSIONS_SCOPED",
+            "qualification": "GOG_CP251_ONE_ATTENDED_SESSION_SCOPED",
+            "progression_renewal_contract": {"config_key":"progression_renewal_0_1","default":False,"requires":"native_product_witness_0_4","game_version":"2.51"},
             "native_04_contract": {
                 "version": "0.4", "config_key": "native_product_witness_0_4",
                 "default": False, "requires": "native_product_witness_0_3",
@@ -117,8 +120,8 @@ def manifest(files):
                 "physical_qualification": "EXPERIMENTAL_NOT_FULLY_QUALIFIED","consumer_policy": "INDEPENDENT"},
             "game_version_profile": {"default":"2.5","explicit_candidates":["2.5","2.51"],
                                      "schema":"0.03","native_2_51_qualification":"ATTENDED_SCOPED"},
-            "physical_revision": "CP251_GOG_3.0.88.65183_TWO_SESSIONS_2026_12_19",
-            "physical_runtime_tree_sha256": "7a4412bbfaa072b0cfba1591f25d4d1388811f57cf430d2933545ca87565580f",
+            "physical_revision": "CP251_GOG_ONE_SESSION_2026_12_22",
+            "physical_runtime_tree_sha256": "eaaa302266850f15acd55238993e7d60e6804cc28c01a7832fcea2821c353660",
             "performance_qualification": "SYNTHETIC_OFFLINE_COST_SAMPLE_ONLY_NO_NEW_FPS_OR_SOAK",
             "ncpd_nearby_contract": {"version":"0.2","config_key":"ncpd_poi_nearby_0_2",
                                      "default":False,"scope":"NEARBY_ONLY","nominal_poll_seconds":4,
@@ -161,7 +164,7 @@ def archive(files):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_STORED) as z:
         for name, raw in sorted(all_files.items()):
-            entry = zipfile.ZipInfo(name, (2026, 12, 19, 0, 0, 0))
+            entry = zipfile.ZipInfo(name, (2026, 12, 22, 0, 0, 0))
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             z.writestr(entry, raw)
@@ -209,11 +212,33 @@ def mod_from_source(root):
     return raw, info
 
 
+def sdk_from_source(root):
+    files, _ = verified_source(root)
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        for name in SDK_NAMES:
+            info = zipfile.ZipInfo(name, (2026, 12, 22, 0, 0, 0))
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            archive.writestr(info, files["sdk/" + name])
+    return out.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--output", type=Path, help="new mod-layout release ZIP; omit for verification only")
+    parser.add_argument("--sdk-output", type=Path, help="new SDK ZIP")
     args = parser.parse_args()
+    if args.sdk_output:
+        if args.sdk_output.suffix.lower() != ".zip":
+            parser.error("output must be a new SDK ZIP")
+        sdk = sdk_from_source(args.source)
+        with args.sdk_output.open("xb") as f:
+            f.write(sdk)
+        if args.sdk_output.read_bytes() != sdk:
+            raise ValueError("SDK_DISK_READBACK")
+        print("SDK", sha(sdk))
     raw, info = mod_from_source(args.source)
     if args.output:
         if args.output.suffix.lower() != ".zip":

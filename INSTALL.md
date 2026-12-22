@@ -1,61 +1,45 @@
-# Install, upgrade and remove DeepBide-Telemetry 1.3.0
+# DeepBide Telemetry 2.0.0
 
-## 1.3.0 stable · Cyberpunk 2077 2.51 on Windows x64
+Windows x64, Cyberpunk 2077 2.51. Back up 1.3.0 before upgrading. Existing consumers can keep their settings. No installer, UI, online service or new wire handshake. The Python SDK is optional. Existing clients can continue with their current protocol and configuration.
 
-Use **[DeepBide-RedSocket 0.5.3](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.3)** with the official
-[CET 1.39.2](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.39.2),
-[RED4ext 1.32.1](https://github.com/WopsS/RED4ext/releases/tag/v1.32.1) and
-[redscript 0.5.32](https://github.com/jac3km4/redscript/releases/tag/v0.5.32) downloads.
-Install dependencies separately. The transport requires a compatible Microsoft Visual C++ v14 x64 runtime.
+## Install and recover
 
-**Set `"game_version": "2.51"` in your local config.json and start the example receiver with
-`--game-version 2.51`.** The disabled template and receiver both default to 2.5.
-For the older game use [Telemetry 1.2.0](https://github.com/DeepBide/DeepBide-Telemetry/releases/tag/v1.2.0)
-and [RedSocket 0.5.2](https://github.com/DeepBide/DeepBide-RedSocket/releases/tag/v0.5.2).
+1. Close the game and launcher. Install the official dependencies separately, including the Microsoft Visual C++ v14 x64 runtime. Use DeepBide-RedSocket 0.5.3 (its CET API identifies as 0.5.2-rc.3), CET 1.39.2, RED4ext 1.32.1 and redscript 0.5.32. Run one producer and one listener.
+2. Check the SHA256SUMS.txt file against the archives, then inspect the extracted members against the embedded release-manifest.json for the mod or source, or SHA256SUMS for the SDK. Checksums detect corruption. Obtain both from a trusted source.
+3. Back up the entire existing DeepBideTelemetry folder outside the game, including local configuration and logs. Back up your receiver separately. Extract the mod ZIP to a temporary directory. Copy only its bin subtree into the game root. The six managed files belong in bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/. Keep license and documentation outside the game. Stop on unknown modifications or linked paths. Preserve local files and config.json byte for byte. Never install a second copy.
+4. For a new installation the consumer provisions config.json before game startup. If configuring manually, use fresh lowercase UUIDs for user_id and run_id, set game_version to "2.51" at both ends, select the baseline profile and enable native_candidate_25 only with explicit user consent. With the reference receiver use --game-version 2.51. The supplied config.example.json remains disabled with the historical 2.5 placeholder. Do not activate that template as-is for 2.51. Obtain user consent before enabling collection. The SDK creates a 2.51 plan by default. Keep IDs, port and diagnostic logs private. Native profiles can log detailed game data.
+5. On rollback close the game and launcher, set aside the candidate folder and restore the exact original backup and receiver. On a clean install remove only the files you installed after backing up any newly generated data. Never copy a new opt-in configuration back to 1.3.0.
 
-See [RELEASE.md](RELEASE.md) for checks and limits.
-The 2.51 dependency hashes are under `dependency_profiles["2.51"]` in release-manifest.json.
-The RedSocket **mod ZIP** SHA-256 is `89ebad1e2ecefd2d7b1d8def5ec2df12a6870a69e904699c52ecd91da8e6d6e2`.
+## For developers
 
-For NCPD development keep the new flag false unless the consumer is
-explicitly compatible with the nearby-only 0.2 contract (`--ncpd-nearby`
-in the reference example). It cannot assert current engagement or terminal
-state. Do not mix with legacy 0.1 diagnostics.
+Use Python 3.11. Extract the SDK into your application environment outside the game. Keep its README and license. No third-party Python packages are required. The host can provision once at installation, with no end-user settings screen.
 
-## Installation and upgrade
+~~~python
+from deepbide_telemetry import prepare
+import json
 
-1. Close Cyberpunk and its launcher. Back up the existing mod directory,
-   configuration, and any local logs you intend to retain. Keep your
-   official dependency installations and their original notices.
-2. Obtain the intended version's canonical mod ZIP and source ZIP from
-   the official distribution on GitHub. Verify SHA-256 against
-   the maintainer's release checksums; on Windows use PowerShell
-   `Get-FileHash -Algorithm SHA256 -LiteralPath <archive>`. The GitHub
-   automatically generated source archive is not the canonical ZIP.
+# Fresh installation only. Use this plan, or request the families below.
+base = prepare()
+plan = prepare("inventory", "equipment", "progression", inventory_ack=True)
+cfg = dict(plan.producer)
+# Optional on this release with the complete 0.4 chain and CP 2.51.
+cfg["progression_renewal_0_1"] = True
+raw = json.dumps(cfg).encode("utf-8")
+plan = prepare("inventory", "equipment", "progression", existing=raw)
+# The host may now save raw once, with exclusive creation of config.json.
+~~~
 
-3. Extract into a temporary directory. Compare member hashes against
-   release-manifest.json. Use the 2.51 dependency profile. Never load parallel transport
-   versions or telemetry producers.
-4. Replace only the DeepBideTelemetry mod files under
-   `bin/x64/plugins/cyber_engine_tweaks/mods/DeepBideTelemetry/` in
-   the game root. Preserve a backup rather than merging old runtime files
-   into the new version. Keep docs and manifest outside the game.
-   The ZIP contains a disabled config.example.json, never an active
-   config.json, user UUID, game save, capture or dependency installer.
-5. Review your old active config.json against the new template. New
-   flags are optional and absent/false is the original behavior.
-   For a clean start copy the template to config.json, replace both
-   UUID placeholders with valid local canonical lowercase UUIDs
-   (PowerShell `[guid]::NewGuid().ToString()`), set the receiver's
-   loopback port and enable only reviewed features. Keep host
-   127.0.0.1. Never paste another user's active config.
-6. From the extracted source root start your own compatible local
-   receiver, e.g. `python -B examples/receiver.py --port 20770 --game-version 2.51`.
-   The optional Python examples require Python 3.11+ standard library
-   only; no Python installation is required by the mod runtime itself.
-   Use an unused port, not an unrelated service's listener. Then launch
-   the game normally. The reference consumer acknowledges accepted
-   frames and prints aggregate counts when the connection ends.
+For an existing installation use prepare(existing=original_bytes) with the original file bytes. Request only compatible families. Do not regenerate IDs, edit flags or retry with defaults after a conflict. An unknown extension can fail SDK validation even if a legacy client accepts it. For example, Lua accepts the JSON number 20770.0 as a port but the SDK requires the integer 20770. Preserve that file and legacy client. Never silently normalize a port or overwrite the original. Validate the plan and match the receiver profile before activation. Bind only to 127.0.0.1. Use one new session per connection. Use the SDK README timeout recipe for both synchronous and buffered windows. A 12-second heartbeat needs a longer idle timeout than the default 10 seconds.
+
+The optional progression_renewal_0_1 switch defaults to false when omitted. Set it only for a compatible 2.51 producer and native wrapper 0.4. The row contract remains cp25-native-candidate/0.3 and the TCP schema stays 0.03. Unchanged values can now be offered on a new sample. Check both fields independently and validate timestamps, gaps, session and menu state. Every additional report consumes row budget. Under pressure a gap can occur. No fixed latency is guaranteed. To disable renewal, omit the key or set it to false before startup.
+
+## Evidence and limits
+
+A scoped 2.51 session exercised the same producer and Python code. Reconnection was checked in separate local TCP and simulated game tests. Physical reconnect, frame-rate impact, arbitrary third-party clients and automatic migration of custom setups remain unqualified. The SDK retains historical source references to 1.3.0 for compatibility. Archive versions are identified by the release manifest.
+
+## Existing profile reference
+
+The following profile details are retained from 1.3.0. Use the 2.0.0 instructions above for new deployments.
 
 ## Profile selection
 
@@ -121,14 +105,3 @@ For expanded diagnostic log analysis, use the separate source archive's
 `examples/expanded_reader.py` as documented in README.md and PROTOCOL.md.
 It never writes the game's logs. No public capture or private integration
 tool is required.
-
-## Disable / rollback
-
-Close the game and set native_candidate_25=false or remove the active
-configuration. For uninstall close the game and launcher, stop only
-your own receiver, remove only DeepBideTelemetry, restore your own
-backup if required, and leave unrelated mods intact. Remove RedSocket
-only if no other installed mod needs it. Do not delete or modify saves
-to uninstall the mod. Do not share raw logs, UUIDs or saved games.
-
-See THIRD_PARTY.md and LICENSE for attribution and license scope.

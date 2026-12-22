@@ -5,7 +5,7 @@ independent Python example/tests, packaging tool and documentation. See
 LICENSE. This notice is a scoped technical source-history review, not a
 legal opinion or clearance of rights held by other parties.
 
-## Dependencies for 1.3.0 on Cyberpunk 2077 2.51
+## Dependencies for 2.0.0 on Cyberpunk 2077 2.51
 
 Install [CET 1.39.2](https://github.com/maximegmd/CyberEngineTweaks/releases/tag/v1.39.2),
 [RED4ext 1.32.1](https://github.com/WopsS/RED4ext/releases/tag/v1.32.1),

@@ -243,6 +243,13 @@ local function loadConfig()
   if decoded.native_product_witness_0_4 == true and decoded.native_product_witness_0_3 ~= true then
     error("native witness 0.4 requires the reviewed witness 0.3 profile")
   end
+  if decoded.progression_renewal_0_1 ~= nil and type(decoded.progression_renewal_0_1) ~= "boolean" then
+    error("invalid boolean config field: progression_renewal_0_1")
+  end
+  if decoded.progression_renewal_0_1 == true and (decoded.game_version ~= "2.51"
+      or decoded.native_product_witness_0_4 ~= true) then
+    error("progression renewal requires the CP2.51 witness 0.4 profile")
+  end
   return decoded
 end
 
@@ -329,7 +336,7 @@ local function initializeNativeCandidate25()
       return offered
     end,equipment,config.native_product_handoff_0_1 == true and sourceTimestampUtc or nil,
       config.native_product_witness_0_2 == true, config.native_product_witness_0_3 == true,
-      config.native_product_witness_0_4 == true)
+      config.native_product_witness_0_4 == true, config.progression_renewal_0_1 == true)
     reader:register()
     log("READY_CANDIDATE_CONTRACT=cp25-native-candidate/0.3")
     return reader

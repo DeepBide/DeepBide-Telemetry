@@ -223,7 +223,9 @@ function M.read_tracked(j,entry,stamp)
   return result("OBSERVED",nil,{present=true,entry_hash=id,parent_hash=parent,native_state=state})
 end
 
-function M.new(sink,equipment,sourceClock,witnessProfile,witness03,witness04)
+function M.new(sink,equipment,sourceClock,witnessProfile,witness03,witness04,renewProgression)
+  assert(renewProgression==nil or type(renewProgression)=="boolean")
+  assert(not renewProgression or witness04==true)
   assert(witness04==nil or type(witness04)=="boolean")
   assert(not witness04 or witness03==true)
   assert(witness03==nil or type(witness03)=="boolean")
@@ -1461,7 +1463,13 @@ function M.new(sink,equipment,sourceClock,witnessProfile,witness03,witness04)
       if step==7 and self.proximityPaused then return end
       self.freshPollUtc=pollSourceBound()
       local s=self.select04
-      if s and due04(step) then s.queue[step]=nil;s.forced=kinds04[step] end
+      -- Only bypass dedup on the existing regular progression turn.
+      -- Use the same single-turn flag as hints, without queuing an extra read.
+      if s and due04(step) then
+        s.queue[step]=nil;s.forced=kinds04[step]
+      elseif s and renewProgression and step==4 then
+        s.forced=kinds04[step]
+      end
       ok=pcall(jobs[step],player)
       if s then s.forced=nil end
       self.freshPollUtc=nil
